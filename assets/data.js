@@ -67,7 +67,10 @@ window.VELAPPKY = [
     items: [
       { type: "app", id: "priroda", name: "Poznáváme přírodu", short: "Kvíz podle fotek",
         url: "/priroda/", icon: "priroda", tone: "green", grades: ["1", "2"],
-        keywords: "kviz kartičky stromy kvetiny houby ptaci savci" }
+        keywords: "kviz kartičky stromy kvetiny houby ptaci savci" },
+      { type: "app", id: "zvukova", name: "Zvuková mapa", short: "Přístupový kód",
+        url: "/zvukova-mapa/", icon: "zvukova", tone: "green", grades: ["1", "2"],
+        keywords: "zvuková mapa soundwalking slyšíš vidím hledám nahrávky okolí školy heslo přístupový kód" }
     ]
   },
   {

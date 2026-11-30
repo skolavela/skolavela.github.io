@@ -120,6 +120,13 @@ body.zm-app .v-header__in {
   flex-direction: column;
   gap: 14px;
 }
+.zm-gate__note {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--text);
+  font-weight: 400;
+}
 .zm-gate__label {
   font-size: 18px;
   font-weight: 650;

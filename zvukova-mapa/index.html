@@ -2,7 +2,6 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Slyšíš? Vidím! Hledám… - Velappky</title>
 <meta name="theme-color" content="#FFFFFF">
@@ -11,7 +10,7 @@
 <link rel="stylesheet" href="/assets/velappky.css?v=202611111100">
 <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css?v=202611111100">
 <link rel="stylesheet" href="/assets/vendor/leaflet.markercluster/MarkerCluster.css?v=202611111100">
-<link rel="stylesheet" href="style.css?v=202611111100">
+<link rel="stylesheet" href="style.css?v=202611301130">
 </head>
 <body class="is-app zm-app">
 
@@ -34,6 +33,7 @@
 
 <main class="zm-gate" id="gate">
   <form class="a-card zm-gate__card" id="gate-form">
+    <p class="zm-gate__note">Aplikace je zamčená. O přístupový kód požádej dospěláka: Pavlína Giovannetti, <a href="mailto:pavlinag@skolavela.cz">pavlinag@skolavela.cz</a>.</p>
     <label class="c-label zm-gate__label" for="gate-input">Zadej heslo, které ti dá dospělák</label>
     <input class="c-input" type="password" id="gate-input" name="password" autocomplete="current-password" required>
     <p class="zm-modal__err" id="gate-err" hidden></p>
@@ -104,6 +104,8 @@
 
 <script src="/assets/icons.js?v=202611111100"></script>
 <script>document.querySelectorAll("[data-icon]").forEach(function (el) { el.innerHTML = window.VELA_ICONS[el.dataset.icon] || ""; });</script>
+<script src="/assets/data.js?v=202611301130"></script>
+<script src="/assets/nav.js?v=202611102250"></script>
 <script src="/assets/vendor/leaflet/leaflet.js?v=202611111100"></script>
 <script src="/assets/vendor/leaflet.markercluster/leaflet.markercluster.js?v=202611111100"></script>
 <script src="/assets/vendor/jszip/jszip.min.js?v=202611111100"></script>
