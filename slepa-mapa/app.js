@@ -1,6 +1,6 @@
 /* Slepá mapa - Velappky
-   Režimy: Najdi (ťukni na prvek), Co to je (vyber ze 4 možností), Prohlížení (popisky).
-   Pracovní list: A4 na šířku, čísla v kroužcích, Uložit PDF (jsPDF, vektorově). */
+   Režimy: Najdi (ťukni na prvek), Co to je (vyber ze 4 možností), Prohlížení (popisky). Úroveň Lehčí / Těžší (v1.1).
+   Pracovní list: A4 na šířku, čísla v kroužcích, stejné kategorie a počet jako kvíz, číslo listu v adrese. */
 (function () {
 'use strict';
 function gcEvent(name, title) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, title: title || name, event: true }); } catch (e) {} }
@@ -9,19 +9,21 @@ const M = window.SLEPA_MAPA;
 const SVGNS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const SRC = 'Mapové podklady: ČÚZK, Data200, CC BY 4.0, zjednodušeno. Sousední státy: Natural Earth.';
-const SRC_SHEET = 'Mapové podklady: ČÚZK, Data200, CC BY 4.0, zjednodušeno.'; // list je bez sousedních států
+const SRC = 'Mapové podklady: ČÚZK, Data200 vč. geomorfologických jednotek, CC BY 4.0, zjednodušeno. Sousední státy: Natural Earth.';
+const SRC_SHEET = 'Mapové podklady: ČÚZK, Data200 vč. geomorfologických jednotek, CC BY 4.0, zjednodušeno.'; // list je bez sousedních států
 
 // ---------- vrstvy a prvky ----------
 const LAYERS = [
   { key: 'kraje', label: 'Kraje', kind: 'Kraj', tap: 'Ťukni přímo na kraj.' },
   { key: 'mesta', label: 'Krajská města', kind: 'Krajské město', tap: 'Ťukni přímo na město.' },
   { key: 'reky', label: 'Řeky', kind: 'Řeka', tap: 'Ťukni přímo na řeku.' },
-  { key: 'pohori', label: 'Pohoří', kind: 'Pohoří', tap: 'Ťukni přímo na pohoří.' }
+  { key: 'pohori', label: 'Pohoří', kind: 'Pohoří', tap: 'Ťukni přímo na pohoří.' },
+  { key: 'vrcholy', label: 'Nejvyšší vrcholy', kind: 'Vrchol', tap: 'Ťukni přímo na vrchol.' },
+  { key: 'vody', label: 'Vodní plochy', kind: 'Vodní plocha', tap: 'Ťukni přímo na vodní plochu.' }
 ];
 const LBY = Object.fromEntries(LAYERS.map(l => [l.key, l]));
 const ITEMS = [];
-for (const l of LAYERS) for (const it of M.layers[l.key]) ITEMS.push(Object.assign({ layer: l.key, key: l.key + ':' + it.id }, it));
+for (const l of LAYERS) for (const it of (M.layers[l.key] || [])) ITEMS.push(Object.assign({ layer: l.key, key: l.key + ':' + it.id }, it));
 const BYKEY = Object.fromEntries(ITEMS.map(i => [i.key, i]));
 
 // body cesty (pro těžiště řek a PDF)
@@ -41,7 +43,9 @@ function parseD(d) {
   flush();
   return subs;
 }
+const ringArea = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a / 2); };
 for (const it of ITEMS) {
+  if (it.layer === 'kraje' || it.layer === 'pohori' || it.layer === 'vody') { it.subs = parseD(it.d); it.area = it.subs.reduce((a, sb) => a + ringArea(sb.pts), 0); }
   if (it.layer === 'kraje') { it.cx = it.lx; it.cy = it.ly; }
   else if (it.layer === 'reky') {
     it.subs = parseD(it.d); let sx = 0, sy = 0, n = 0;
@@ -60,7 +64,7 @@ function shuffle(a, rnd) { rnd = rnd || Math.random; for (let i = a.length - 1; 
 // ---------- nastavení ----------
 const KEY = 'slepa-mapa.v1';
 const newSeed = () => String(Math.floor(Math.random() * 9000) + 1000);
-const DEF = { mode: 'najdi', layers: { kraje: true, mesta: false, reky: false, pohori: false }, count: '10', sol: false, seed: newSeed(), sheet: 'kraje' };
+const DEF = { mode: 'najdi', layers: { kraje: true, mesta: false, reky: false, pohori: false, vrcholy: false, vody: false }, count: '10', diff: 'hard', sol: false, seed: newSeed() };
 let S = JSON.parse(JSON.stringify(DEF));
 try {
   const o = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -68,8 +72,8 @@ try {
   if (o.layers && typeof o.layers === 'object') for (const l of LAYERS) if (typeof o.layers[l.key] === 'boolean') S.layers[l.key] = o.layers[l.key];
   if (!LAYERS.some(l => S.layers[l.key])) S.layers.kraje = true;
   if (['10', '20', 'all'].includes(o.count)) S.count = o.count;
+  if (['easy', 'hard'].includes(o.diff)) S.diff = o.diff;
   if (typeof o.sol === 'boolean') S.sol = o.sol;
-  if (['kraje', 'mesta', 'reky', 'pohori', 'mix'].includes(o.sheet)) S.sheet = o.sheet;
   if (o.seed && /^\d{1,9}$/.test(o.seed)) S.seed = o.seed;
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -79,7 +83,7 @@ const activeItems = () => ITEMS.filter(i => S.layers[i.layer]);
 // ---------- mapa (SVG) ----------
 const svg = $('map');
 let U = 1; // uživatelské jednotky na 1 px obrazovky
-const DOMORDER = ['kraje', 'reky', 'pohori', 'mesta'];
+const DOMORDER = ['kraje', 'pohori', 'vody', 'reky', 'vrcholy', 'mesta'];
 const sortedLayer = (key) => ITEMS.filter(i => i.layer === key).sort((a, b) => (a.cy - b.cy) || (a.cx - b.cx));
 function buildMap() {
   let s = '<g class="nbs" aria-hidden="true">';
@@ -87,10 +91,14 @@ function buildMap() {
   for (const n of M.neighbors) s += `<path class="nb" d="${n.d}"/>`;
   s += `</g><path class="base" d="${M.obrys}" aria-hidden="true"/>`;
   s += '<g class="lay" data-layer="kraje">' + sortedLayer('kraje').map(k => `<path class="ft kraj" data-k="kraje:${k.id}" d="${k.d}" fill-rule="evenodd"/>`).join('') + '</g>';
+  // pohoří jako plochy: poloprůhledně nad kraji
+  s += '<g class="lay" data-layer="pohori">' + sortedLayer('pohori').map(p => `<path class="ft hora" data-k="pohori:${p.id}" d="${p.d}" fill-rule="evenodd"/>`).join('') + '</g>';
   s += '<g class="ols" aria-hidden="true"></g>';
   s += `<path class="border" d="${M.obrys}" aria-hidden="true"/>`;
+  // vodní plochy: tvar z dat + neviditelná zóna (kruh 24 px a víc) pro prst
+  s += '<g class="lay" data-layer="vody">' + sortedLayer('vody').map(v => `<g class="ft voda" data-k="vody:${v.id}"><path class="vis" d="${v.d}"/><g class="pt-at" transform="translate(${v.x} ${v.y})"><g class="sc"><circle class="ring" r="13"/><circle class="hit" r="14"/></g></g></g>`).join('') + '</g>';
   s += '<g class="lay" data-layer="reky">' + sortedLayer('reky').map(r => `<g class="ft reka" data-k="reky:${r.id}"><path class="vis" d="${r.d}"/><path class="hit" d="${r.d}"/></g>`).join('') + '</g>';
-  s += '<g class="lay" data-layer="pohori">' + sortedLayer('pohori').map(p => `<g class="ft pt hora" data-k="pohori:${p.id}" transform="translate(${p.x} ${p.y})"><g class="sc"><circle class="ring" r="13"/><path class="vis" d="M0-7L7 5.2H-7Z"/><circle class="hit" r="22"/></g></g>`).join('') + '</g>';
+  s += '<g class="lay" data-layer="vrcholy">' + sortedLayer('vrcholy').map(p => `<g class="ft pt vrchol" data-k="vrcholy:${p.id}" transform="translate(${p.x} ${p.y})"><g class="sc"><circle class="ring" r="13"/><path class="vis" d="M0-7L7 5.2H-7Z"/><circle class="hit" r="22"/></g></g>`).join('') + '</g>';
   s += '<g class="lay" data-layer="mesta">' + sortedLayer('mesta').map(c => `<g class="ft pt mesto" data-k="mesta:${c.id}" transform="translate(${c.x} ${c.y})"><g class="sc"><circle class="ring" r="12"/><circle class="halo" r="5.5"/><circle class="vis" r="4"/><circle class="hit" r="22"/></g></g>`).join('') + '</g>';
   s += '<g class="lbls" aria-hidden="true"></g>';
   svg.innerHTML = s;
@@ -98,6 +106,7 @@ function buildMap() {
   for (const it of ITEMS) if (it.layer === 'reky') {
     const p = svg.querySelector(`[data-k="${it.key}"] .vis`); const L = p.getTotalLength();
     const q = p.getPointAtLength(L * 0.5); it.mx = q.x; it.my = q.y;
+    const q3 = p.getPointAtLength(L * 0.3), q7 = p.getPointAtLength(L * 0.7); it.m3x = q3.x; it.m3y = q3.y; it.m7x = q7.x; it.m7y = q7.y;
   }
 }
 const elOf = (key) => svg.querySelector(`.ft[data-k="${key}"]`);
@@ -158,20 +167,23 @@ function setFocusRing(key, on) {
     if (on) { const ol = document.createElementNS(SVGNS, 'path'); ol.setAttribute('class', 'ol'); ol.setAttribute('data-s', 'focus'); ol.setAttribute('d', el.getAttribute('d')); ols.appendChild(ol); }
   }
 }
-// Popisky v Prohlížení: min. 13 px (na telefonu 11 px). Popisek, který by se překryl s jiným, se nezobrazí;
-// ťuknutý prvek má popisek vždy (kreslí se první).
+// Popisky v Prohlížení a v úrovni Lehčí (zvládnuté prvky): min. 13 px (na telefonu 11 px).
+// Popisek, který by se překryl s jiným, se nezobrazí; ťuknutý prvek má popisek vždy (kreslí se první).
+const easyQuiz = () => view === 'quiz' && Q && Q.diff === 'easy';
 function renderLabels() {
   const g = svg.querySelector('.lbls'); if (!g) return;
   g.innerHTML = '';
-  if (view !== 'browse') return;
+  if (view !== 'browse' && !easyQuiz()) return;
+  const sel = view === 'browse' ? browseSel : null;
   const narrow = svg.getBoundingClientRect().width < 560;
   const F = narrow ? 11 : 13, fs = (F * U).toFixed(2), pad = 2 * U;
   const cl = (x, w, anchor) => { const lo = anchor === 'middle' ? w / 2 + 4 * U : 4 * U, hi = anchor === 'middle' ? 1000 - w / 2 - 4 * U : 1000 - w - 4 * U; return Math.max(lo, Math.min(hi, x)); };
-  const prio = { mesta: 0, pohori: 1, reky: 2, kraje: 3 };
-  const list = activeItems().slice().sort((a, b) => (b.key === browseSel) - (a.key === browseSel) || prio[a.layer] - prio[b.layer]);
+  const prio = { mesta: 0, vrcholy: 1, vody: 2, pohori: 3, reky: 4, kraje: 5 };
+  const src = view === 'browse' ? activeItems() : [...Q.done].map(k => BYKEY[k]);
+  const list = src.slice().sort((a, b) => (b.key === sel) - (a.key === sel) || prio[a.layer] - prio[b.layer]);
   const boxes = [];
   // značky bodů jsou taky překážky pro popisky jiných prvků
-  const marks = activeItems().filter(i => i.layer === 'mesta' || i.layer === 'pohori').map(i => ({ key: i.key, x: i.x - 6 * U, y: i.y - 7 * U, w: 12 * U, h: 13 * U }));
+  const marks = activeItems().filter(i => i.layer === 'mesta' || i.layer === 'vrcholy').map(i => ({ key: i.key, x: i.x - 6 * U, y: i.y - 7 * U, w: 12 * U, h: 13 * U }));
   const hit = (b, ignore) => boxes.some(o => b.x < o.x + o.w + pad && b.x + b.w + pad > o.x && b.y < o.y + o.h + pad && b.y + b.h + pad > o.y) ||
     marks.some(o => o.key !== ignore && b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
   for (const it of list) {
@@ -179,16 +191,36 @@ function renderLabels() {
     let nm = it.name, x, y, anchor = 'middle', cls = 'lbl';
     if (it.layer === 'kraje') { cls += ' k'; if (narrow) nm = nm.replace(/ kraj$/, '').replace(/^Kraj /, '').replace('Hlavní město ', ''); x = it.lx; y = it.ly; }
     else if (it.layer === 'mesta') { cls += ' m'; x = it.x + 8 * U; y = it.y; anchor = 'start'; }
-    else if (it.layer === 'pohori') { cls += ' h'; x = it.x; y = it.y + 15 * U; }
+    else if (it.layer === 'vrcholy') { cls += ' h'; x = it.x; y = it.y + 15 * U; }
+    else if (it.layer === 'pohori') { cls += ' hp'; x = it.x; y = it.y; }
+    else if (it.layer === 'vody') { cls += ' v'; x = it.x + 10 * U; y = it.y; anchor = 'start'; }
     else { cls += ' r'; x = it.mx; y = it.my - 10 * U; }
     t.setAttribute('class', cls); t.setAttribute('font-size', fs); t.setAttribute('text-anchor', anchor); t.setAttribute('dominant-baseline', 'central');
     t.setAttribute('style', `stroke-width:${(3 * U).toFixed(2)}`); t.textContent = nm;
-    t.setAttribute('x', x); t.setAttribute('y', y);
     g.appendChild(t);
-    let bb = t.getBBox();
-    const nx = cl(x, bb.width, anchor); if (nx !== x) { t.setAttribute('x', nx.toFixed(1)); bb = t.getBBox(); }
-    const box = { x: bb.x, y: bb.y, w: bb.width, h: bb.height };
-    if (it.key !== browseSel && hit(box, it.key)) { t.remove(); continue; }
+    // Popisek zkusí víc míst; v Lehčí má zvládnutý prvek popisek vždy (když je všude plno, první místo),
+    // v Prohlížení se popisek, který se nikam nevejde, nezobrazí (jako v1).
+    const alts = [[x, y]];
+    {
+      const h = F * U * 1.3;
+      if (it.layer === 'reky') alts.push([it.mx, it.my + 10 * U], [it.m3x, it.m3y - 10 * U], [it.m7x, it.m7y - 10 * U], [it.m3x, it.m3y + 10 * U], [it.m7x, it.m7y + 10 * U]);
+      else if (anchor === 'start') alts.push([it.x - 8 * U, y], [x, y - h], [x, y + h]);
+      else alts.push([x, y - h], [x, y + h], [x, y - 2 * h], [x, y + 2 * h]);
+    }
+    let box = null, first = null;
+    for (const [ax, ay] of alts) {
+      const back = it.layer !== 'kraje' && it.layer !== 'pohori' && it.layer !== 'reky' && ax < it.x;
+      t.setAttribute('text-anchor', back ? 'end' : anchor);
+      t.setAttribute('x', ax); t.setAttribute('y', ay);
+      let bb = t.getBBox();
+      const nx = cl(ax, bb.width, back ? 'start' : anchor); if (nx !== ax && !back) { t.setAttribute('x', nx.toFixed(1)); bb = t.getBBox(); }
+      const b0 = { x: bb.x, y: bb.y, w: bb.width, h: bb.height, ax: t.getAttribute('x'), ay, an: t.getAttribute('text-anchor') };
+      if (!first) first = b0;
+      if (it.key === sel || !hit(b0, it.key)) { box = b0; break; }
+    }
+    if (!box && view !== 'browse') box = first;
+    if (!box) { t.remove(); continue; }
+    t.setAttribute('x', box.ax); t.setAttribute('y', box.ay); t.setAttribute('text-anchor', box.an);
     boxes.push(box);
   }
 }
@@ -202,8 +234,9 @@ function startQuiz(items) {
   const pool = items || shuffle(activeItems().slice());
   const n = items ? pool.length : (S.count === 'all' ? pool.length : Math.min(+S.count, pool.length));
   const qs = pool.slice(0, n);
-  Q = { queue: qs.map(i => i.key), pos: 0, first: new Map(), answered: false, total: qs.length, opts: null, back: {} };
-  view = 'quiz'; gcEvent('slepa-mapa-start', 'Slepá mapa: start ' + S.mode);
+  // diff: 'hard' = Těžší (chování v1 beze změny), 'easy' = Lehčí (zvládnuté prvky zůstanou vyznačené s popiskem do konce kola)
+  Q = { queue: qs.map(i => i.key), pos: 0, first: new Map(), answered: false, total: qs.length, opts: null, back: {}, diff: S.diff, done: new Set() };
+  view = 'quiz'; gcEvent('slepa-mapa-start', 'Slepá mapa: start ' + S.mode + (S.diff === 'easy' ? ' lehčí' : ''));
   renderAll();
 }
 function current() { return Q && BYKEY[Q.queue[Q.pos]]; }
@@ -214,6 +247,10 @@ function answer(ok, wrongKey) {
   // chyba se vrátí za 3 otázky, ale každá otázka nejvýš dvakrát => kvíz vždy skončí
   if (!ok) { Q.back[it.key] = (Q.back[it.key] || 0) + 1; if (Q.back[it.key] <= 2) Q.queue.splice(Math.min(Q.pos + 4, Q.queue.length), 0, it.key); }
   setState(it.key, 'ok');
+  if (ok && Q.diff === 'easy') { Q.done.add(it.key); renderLabels(); }
+  // vrchol: při správné odpovědi ukáže i pohoří, kam patří
+  const own = ok && it.layer === 'vrcholy' && it.pohori && BYKEY['pohori:' + it.pohori];
+  if (own) setState(own.key, 'hl');
   if (wrongKey) setState(wrongKey, 'bad');
   renderTask();
   const nb = $('next'); if (nb) nb.focus({ preventScroll: true });
@@ -221,6 +258,8 @@ function answer(ok, wrongKey) {
 function next() {
   if (!Q || !Q.answered) return;
   Q.pos++; Q.answered = false; Q.opts = null;
+  // Lehčí: vrácená kopie už zvládnutého prvku se přeskočí (je vyznačený i s názvem)
+  if (Q.diff === 'easy') while (Q.pos < Q.queue.length && Q.done.has(Q.queue[Q.pos])) Q.pos++;
   if (Q.pos >= Q.queue.length) { view = 'end'; }
   renderAll();
 }
@@ -231,28 +270,34 @@ function onPick(key) {
   }
   if (view !== 'quiz' || S.mode !== 'najdi' || Q.answered) return;
   const it = current();
-  if (key === it.key) { answer(true); live('Správně, to je ' + it.name + '.'); }
+  if (key === it.key) { answer(true); live(okText(it)); }
   else { answer(false, key); live('To je ' + BYKEY[key].name + '.'); }
 }
 let browseSel = null;
+function okText(it) {
+  const own = it.layer === 'vrcholy' && it.pohori && BYKEY['pohori:' + it.pohori];
+  return 'Správně, to je ' + it.name + (own ? ' (' + own.name + ')' : '') + '.';
+}
 
-// Výběr prvku ťuknutím: zóny v px obrazovky (body 22 px, řeky 12 px od čáry).
-// Pořadí vrstev zdola: kraje, řeky, pohoří, města - horní vyhrává; v rámci zón vyhrává bližší viditelný prvek.
+// Výběr prvku ťuknutím: zóny v px obrazovky (body 22 px, řeky 12 px od čáry, vodní plochy 12 px od okraje
+// nebo kruh 14 px kolem středu). Pořadí: body a čáry podle vzdálenosti, pak pohoří (plochy, menší první), nakonec kraj.
 function segDist(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
   let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
   return Math.hypot(px - ax - t * dx, py - ay - t * dy);
 }
+function polyEdgeDist(subs, x, y) { let d = Infinity; for (const sb of subs) { const r = sb.pts; for (let i = 0, j = r.length - 1; i < r.length; j = i++) d = Math.min(d, segDist(x, y, r[j][0], r[j][1], r[i][0], r[i][1])); } return d; }
+function inSubs(subs, x, y) { let c = false; for (const sb of subs) { const r = sb.pts; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } } return c; }
 // Všechny prvky pod prstem, seřazené od nejpravděpodobnějšího (kraj pod prstem je poslední).
 function pickAll(clientX, clientY) {
   const m = svg.getScreenCTM(); if (!m) return [];
   const p = svg.createSVGPoint(); p.x = clientX; p.y = clientY;
   const q = p.matrixTransform(m.inverse());
-  const cands = [];
+  const cands = [], areas = [], kraj = [];
   for (const it of ITEMS) {
     if (!S.layers[it.layer]) continue;
     let dpx, lim, bias;
-    if (it.layer === 'mesta' || it.layer === 'pohori') {
+    if (it.layer === 'mesta' || it.layer === 'vrcholy') {
       dpx = Math.hypot(q.x - it.x, q.y - it.y) / U;
       lim = (it.key === 'mesta:praha' && S.layers.kraje) ? 12 : 22;
       bias = it.layer === 'mesta' ? 7 : 6;
@@ -260,16 +305,22 @@ function pickAll(clientX, clientY) {
       let d = Infinity;
       for (const sb of it.subs) for (let i = 1; i < sb.pts.length; i++) { const a = sb.pts[i - 1], b = sb.pts[i]; d = Math.min(d, segDist(q.x, q.y, a[0], a[1], b[0], b[1])); }
       dpx = d / U; lim = 12; bias = 0;
-    } else continue;
+    } else if (it.layer === 'vody') {
+      const dc = Math.hypot(q.x - it.x, q.y - it.y) / U;
+      const de = inSubs(it.subs, q.x, q.y) ? 0 : polyEdgeDist(it.subs, q.x, q.y) / U;
+      if (dc <= 14 || de <= 12) cands.push([it.key, Math.min(dc, de) - 3]);
+      continue;
+    } else if (it.layer === 'pohori') {
+      if (inSubs(it.subs, q.x, q.y)) areas.push(it);
+      continue;
+    } else {
+      if (inSubs(it.subs, q.x, q.y)) kraj.push(it.key);
+      continue;
+    }
     if (dpx <= lim) cands.push([it.key, dpx - bias]);
   }
-  const out = cands.sort((a, b) => a[1] - b[1]).map(c => c[0]);
-  if (S.layers.kraje) {
-    const els = document.elementsFromPoint ? document.elementsFromPoint(clientX, clientY) : [];
-    const k = els.find(e => e.classList && e.classList.contains('kraj'));
-    if (k) out.push(k.dataset.k);
-  }
-  return out;
+  return cands.sort((a, b) => a[1] - b[1]).map(c => c[0])
+    .concat(areas.sort((a, b) => a.area - b.area).map(i => i.key), kraj);
 }
 function pickAt(clientX, clientY) { return pickAll(clientX, clientY)[0] || null; }
 // Najdi: když je hledaný prvek mezi prvky pod prstem, platí (malý kraj Praha nebo kraj pod městem/řekou jde vždy trefit).
@@ -278,7 +329,12 @@ let lastTap = null;
 svg.addEventListener('click', (e) => {
   const all = pickAll(e.clientX, e.clientY);
   let key = all[0] || null;
-  if (view === 'quiz' && S.mode === 'najdi' && Q && !Q.answered && all.includes(Q.queue[Q.pos])) key = Q.queue[Q.pos];
+  // Najdi: platí jen kategorie, na kterou se ptáme (pohoří nad krajem, kraj pod městem nebo řekou...)
+  if (view === 'quiz' && S.mode === 'najdi' && Q && !Q.answered) {
+    const want = Q.queue[Q.pos], lay = BYKEY[want].layer;
+    const same = all.filter(k => BYKEY[k].layer === lay);
+    key = same.includes(want) ? want : (same[0] || null);
+  }
   if (view === 'browse' && all.length > 1 && lastTap && Math.hypot(e.clientX - lastTap[0], e.clientY - lastTap[1]) < 8 && all.includes(browseSel)) {
     key = all[(all.indexOf(browseSel) + 1) % all.length];
   }
@@ -326,7 +382,8 @@ function optionsFor(it) {
 // ---------- vykreslení karty ----------
 const task = $('task');
 function switchesHTML(prefix) {
-  return LAYERS.map(l => `<button class="c-switch" type="button" role="switch" data-l="${l.key}" aria-checked="${!!S.layers[l.key]}" id="${prefix}-${l.key}"><span>${l.label}</span><span class="c-track" aria-hidden="true"></span></button>`).join('');
+  // každá kategorie je samostatný blok: popisek i přepínač uvnitř, klikací celý blok
+  return LAYERS.map(l => `<button class="c-switch sm-pill" type="button" role="switch" data-l="${l.key}" aria-checked="${!!S.layers[l.key]}" id="${prefix}-${l.key}"><span class="sm-pill__t">${l.label}</span><span class="c-track" aria-hidden="true"></span></button>`).join('');
 }
 function bindSwitches(root, after) {
   root.querySelectorAll('.c-switch[data-l]').forEach(b => b.onclick = () => {
@@ -344,16 +401,21 @@ function renderTask() {
     const n = activeItems().length;
     cnt.textContent = `${n} ${n >= 5 ? 'prvků' : 'prvky'}`;
     task.innerHTML = `
-      <div class="c-field"><div class="sm-switches sm-switches--4" role="group" aria-label="Co procvičit">${switchesHTML('ly')}</div><p class="sm-hint" aria-live="polite"></p></div>
+      <div class="c-field"><div class="sm-switches" role="group" aria-label="Co procvičit">${switchesHTML('ly')}</div><p class="sm-hint" aria-live="polite"></p></div>
       <div class="sm-row sm-row--ctl">
-        <div class="sm-cnt"><span class="c-label" id="lbl-cnt">Otázek</span>
+        <div class="sm-opts"><div class="sm-cnt"><span class="c-label" id="lbl-cnt">Otázek</span>
           <div class="c-seg" role="group" aria-labelledby="lbl-cnt" id="cnt">
             ${[['10', '10'], ['20', '20'], ['all', 'Vše']].map(([v, t]) => `<button type="button" data-c="${v}" aria-pressed="${S.count === v}">${t}</button>`).join('')}
           </div></div>
+        <div class="sm-cnt sm-diff"><span class="sr-only" id="lbl-diff">Obtížnost</span>
+          <div class="c-seg" role="group" aria-labelledby="lbl-diff" id="diff">
+            ${[['easy', 'Lehčí'], ['hard', 'Těžší']].map(([v, t]) => `<button type="button" data-d="${v}" aria-pressed="${S.diff === v}">${t}</button>`).join('')}
+          </div></div></div>
         <div class="sm-btns"><button class="c-btn c-btn--primary" type="button" id="start">Začít</button>${BTN_SHEET}</div>
       </div>`;
     bindSwitches(task, () => { applyLayers(); renderTask(); });
     task.querySelectorAll('#cnt button').forEach(b => b.onclick = () => { S.count = b.dataset.c; save(); renderTask(); });
+    task.querySelectorAll('#diff button').forEach(b => b.onclick = () => { S.diff = b.dataset.d; save(); renderTask(); });
     $('start').onclick = () => startQuiz();
     $('toSheet').onclick = openSheet;
   } else if (view === 'browse') {
@@ -361,7 +423,7 @@ function renderTask() {
     const it = browseSel && BYKEY[browseSel];
     task.innerHTML = `
       <div class="sm-row"><div><p class="sm-kind">${it ? esc(LBY[it.layer].kind) : '&nbsp;'}</p><p class="sm-big${it ? '' : ' is-empty'}" aria-live="polite">${it ? esc(it.name) : 'Ťukni na mapu a uvidíš název.'}</p></div>${BTN_SHEET}</div>
-      <div class="c-field"><div class="sm-switches sm-switches--4" role="group" aria-label="Vrstvy na mapě">${switchesHTML('ly')}</div><p class="sm-hint" aria-live="polite"></p></div>`;
+      <div class="c-field"><div class="sm-switches" role="group" aria-label="Vrstvy na mapě">${switchesHTML('ly')}</div><p class="sm-hint" aria-live="polite"></p></div>`;
     bindSwitches(task, () => { if (browseSel && !S.layers[BYKEY[browseSel].layer]) { browseSel = null; clearStates(); } applyLayers(); renderTask(); });
     $('toSheet').onclick = openSheet;
   } else if (view === 'quiz' && askMode) {
@@ -380,7 +442,7 @@ function renderTask() {
       let fb = '', fs = '';
       if (Q.answered) {
         const bad = svg.querySelector('.ft[data-s="bad"]');
-        if (bad) { fb = 'To je ' + BYKEY[bad.dataset.k].name + '.'; fs = 'bad'; } else { fb = 'Správně, to je ' + it.name + '.'; fs = 'ok'; }
+        if (bad) { fb = 'To je ' + BYKEY[bad.dataset.k].name + '.'; fs = 'bad'; } else { fb = okText(it); fs = 'ok'; }
       }
       task.innerHTML = `
         <p class="sm-q">Najdi <b>${esc(it.akuzativ || it.name)}</b>.</p>
@@ -391,7 +453,7 @@ function renderTask() {
       let fb = '', fs = '';
       if (Q.answered) {
         const pick = Q.pick;
-        if (pick === it.key) { fb = 'Správně, to je ' + it.name + '.'; fs = 'ok'; } else { fb = 'Na mapě je ' + it.name + '.'; fs = 'bad'; }
+        if (pick === it.key) { fb = okText(it); fs = 'ok'; } else { fb = 'Na mapě je ' + it.name + '.'; fs = 'bad'; }
       }
       task.innerHTML = `
         <div class="sm-row sm-row--fix"><p class="sm-q">Co je to? <span class="sm-kind" style="display:inline">${esc(LBY[it.layer].kind)}</span></p>
@@ -405,7 +467,7 @@ function renderTask() {
         if (Q.answered) return;
         Q.pick = b.dataset.k; const ok = Q.pick === it.key;
         answer(ok, ok ? null : Q.pick);
-        live(ok ? 'Správně, to je ' + it.name + '.' : 'Na mapě je ' + it.name + '.');
+        live(ok ? okText(it) : 'Na mapě je ' + it.name + '.');
       });
     }
     $('next').onclick = next;
@@ -431,6 +493,7 @@ function renderAll() {
   clearStates();
   if (view === 'quiz') {
     const it = current();
+    if (Q.diff === 'easy') for (const k of Q.done) setState(k, 'ok');
     if (S.mode === 'coto' && it) setState(it.key, 'hl');
     live(S.mode === 'najdi' ? 'Najdi ' + (it.akuzativ || it.name) + '.' : 'Co je zvýrazněné na mapě?');
   }
@@ -477,14 +540,15 @@ let rt = 0;
 window.addEventListener('resize', () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(fitMap); });
 
 // ---------- pracovní list ----------
-// A4 na šířku, mapa přes celou šířku tiskové plochy, pod ní řádky na odpovědi ve 4 sloupcích.
-// List je černobílý na bílém: bez sousedních států; nečíslované vrstvy jen jako světle šedé čáry.
+// A4 na šířku, mapa přes celou šířku tiskové plochy, pod ní řádky na odpovědi (4, nad 20 položek 5 sloupců).
+// List bere stejné zapnuté kategorie a stejný počet Otázek jako kvíz; položky se z kategorií berou rovnoměrně.
+// Nejvýš SHEET_MAX položek, aby se čísla na mapě nepřekrývala. Číslo listu (seed) je v adrese: #list&v=…&n=…&l=…
+// List je černobílý na bílém: bez sousedních států; nečíslované prvky jen světle šedě.
 const PW = 297, PH = 210, MX = 12;
-const SHEETS = [['kraje', 'Kraje'], ['mesta', 'Města'], ['reky', 'Řeky'], ['pohori', 'Pohoří'], ['mix', 'Mix']];
-const MIX_N = 20, MIX_MIN = 3;
+const SHEET_MAX = 30;
 const R = 2.3;                                   // poloměr kroužku s číslem (mm)
-const SYM = { mesta: 1.3, pohori: 2.1 };         // poloměr značky bodu (mm)
-function inPoly(subs, x, y) { let c = false; for (const sb of subs) { const r = sb.pts; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } } return c; }
+const SYM = { mesta: 1.3, vrcholy: 2.1, vody: 0.9 }; // poloměr značky bodu (mm); u vodních ploch střed plochy
+const inPoly = inSubs;
 // bod na řece v poměru t délky (z geometrie dat, nezávisle na DOM)
 function riverAt(it, t) {
   if (!it.segs) { it.segs = []; let L = 0; for (const sb of it.subs) for (let i = 1; i < sb.pts.length; i++) { const a = sb.pts[i - 1], b = sb.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); it.segs.push([a, b, L, l]); L += l; } it.len = L; }
@@ -492,56 +556,66 @@ function riverAt(it, t) {
   for (const [a, b, L0, l] of it.segs) if (want <= L0 + l || it.segs[it.segs.length - 1][2] === L0) { const f = l ? (want - L0) / l : 0; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
   return it.segs[0][0];
 }
-const KSUBS = Object.fromEntries(M.layers.kraje.map(k => ['kraje:' + k.id, parseD(k.d)]));
 
+// počet položek na listu: Otázek (10/20/Vše), nejvýš kolik je v kategoriích a nejvýš SHEET_MAX
+function sheetCount() {
+  const total = activeItems().length;
+  const want = S.count === 'all' ? total : Math.min(+S.count, total);
+  return { n: Math.min(want, SHEET_MAX), capped: want > SHEET_MAX, want };
+}
 function sheetItems() {
-  const kind = S.sheet;
-  const rnd = mulberry32(hashSeed(S.seed + '|' + kind));
-  if (kind !== 'mix') return shuffle(ITEMS.filter(i => i.layer === kind), rnd);
-  // Mix: 20 prvků, z každé vrstvy aspoň 3; výběr i pořadí určuje číslo listu
-  const pick = [];
-  const rest = [];
-  for (const l of LAYERS) { const a = shuffle(ITEMS.filter(i => i.layer === l.key), rnd); pick.push(...a.slice(0, MIX_MIN)); rest.push(...a.slice(MIX_MIN)); }
-  pick.push(...shuffle(rest, rnd).slice(0, MIX_N - pick.length));
+  const lays = activeLayers(), { n } = sheetCount();
+  const rnd = mulberry32(hashSeed(S.seed + '|' + lays.join(',') + '|' + n));
+  const pools = lays.map(k => shuffle(ITEMS.filter(i => i.layer === k), rnd));
+  // rovnoměrně: po jedné z každé kategorie dokola (pořadí kategorií podle čísla listu), dokud není n
+  const order = shuffle(pools.map((_, i) => i), rnd), pick = [];
+  for (let round = 0; pick.length < n; round++) {
+    let any = false;
+    for (const i of order) { if (pick.length >= n) break; if (round < pools[i].length) { pick.push(pools[i][round]); any = true; } }
+    if (!any) break;
+  }
   return shuffle(pick, rnd);
 }
+const LOWER = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const joinCs = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' a ' + a[a.length - 1];
 function sheetScene() {
   const order = sheetItems();
-  const n = order.length, cols = 4;
-  const rows = Math.ceil(n / cols), RH = rows <= 4 ? 6.5 : 6;
+  const n = order.length, cols = n > 20 ? 5 : 4;
+  const rows = Math.max(1, Math.ceil(n / cols)), RH = rows <= 4 ? 6.5 : 6;
   const footY = PH - 7, listBot = footY - 6.5, listTop = listBot - rows * RH;
   const mapTop = 6, mapBot = listTop - 1.5;
   const bx = BB.x0 - 3, by = BB.y0 - 3, bw = BB.x1 - BB.x0 + 6, bh = BB.y1 - BB.y0 + 6;
   const k = Math.min((PW - 2 * MX) / bw, (mapBot - mapTop) / bh);
   const mw = bw * k, mh = bh * k, mx = (PW - mw) / 2, my = mapTop;
   const T = (x, y) => [mx + (x - bx) * k, my + (y - by) * k];
-  const kind = S.sheet;
-  const what = { kraje: 'kraje', mesta: 'krajská města', reky: 'řeky', pohori: 'pohoří', mix: 'kraje, města, řeky a pohoří' }[kind];
+  const lays = activeLayers();
   const title = 'Slepá mapa Česka';
   const sub = 'Napiš ke každému číslu název.';
-  const sub2 = what.charAt(0).toUpperCase() + what.slice(1) + '.';
-  const titleBox = [MX - 1, mapTop, MX + 60, mapTop + 18];
+  // výčet kategorií, zalomený do řádků po nejvýš 36 znacích
+  const sub2 = (() => { const t = joinCs(lays.map(l => LOWER(LBY[l].label))); const w = (t.charAt(0).toUpperCase() + t.slice(1) + '.').split(' '), out = ['']; for (const x of w) { if (out[out.length - 1] && (out[out.length - 1] + ' ' + x).length > 36) out.push(x); else out[out.length - 1] = (out[out.length - 1] + ' ' + x).trim(); } return out; })();
+  const titleBox = [MX - 1, mapTop, MX + 66, mapTop + 14.5 + 4.5 * sub2.length];
   const numbered = new Set(order.map(i => i.key));
-  // značky bodů na listu: číslované body (u vrstvy Města/Pohoří všechny body vrstvy)
-  const syms = ITEMS.filter(i => (i.layer === 'mesta' || i.layer === 'pohori') && numbered.has(i.key)).map(i => { const [x, y] = T(i.x, i.y); return { key: i.key, x, y, r: SYM[i.layer] }; });
-  // rozmístění kroužků: nejdřív body, pak řeky, nakonec kraje
+  // značky bodů na listu: číslovaná města a vrcholy; střed vodní plochy (aby na ni kroužek nesedl)
+  const syms = ITEMS.filter(i => (i.layer === 'mesta' || i.layer === 'vrcholy' || i.layer === 'vody') && numbered.has(i.key)).map(i => { const [x, y] = T(i.x, i.y); return { key: i.key, x, y, r: SYM[i.layer] }; });
+  // rozmístění kroužků: nejdřív body, pak řeky, nakonec plochy (pohoří, kraje)
   const placed = [];
-  const okAt = (x, y, selfKey) => {
+  const okAt = (x, y) => {
     if (x - R < MX || x + R > PW - MX || y - R < mapTop || y + R > mapBot) return false;
     if (x + R > titleBox[0] && x - R < titleBox[2] && y + R > titleBox[1] && y - R < titleBox[3]) return false;
     for (const p of placed) if (Math.hypot(p.x - x, p.y - y) < 2 * R + 0.5) return false;
     for (const sy of syms) if (Math.hypot(sy.x - x, sy.y - y) < R + sy.r + 0.4) return false;
     return true;
   };
-  const prio = { mesta: 0, pohori: 1, reky: 2, kraje: 3 };
+  const prio = { mesta: 0, vrcholy: 1, vody: 2, reky: 3, pohori: 4, kraje: 5 };
   const marks = [];
   const conflicts = [];
   const dirs = [[1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]].map(([a, b]) => { const l = Math.hypot(a, b); return [a / l, b / l]; });
   for (const it of order.slice().sort((a, b) => prio[a.layer] - prio[b.layer])) {
     let pos = null, lead = null;
-    if (it.layer === 'mesta' || it.layer === 'pohori') {
+    if (it.layer === 'mesta' || it.layer === 'vrcholy' || it.layer === 'vody') {
+      // vedle značky; když je tam plno, dál s odkazovou čárkou
       const [ax, ay] = T(it.x, it.y), base = SYM[it.layer] + R + 0.5;
-      for (const d of [base, base + 2, 7, 9.5, 12, 15]) {
+      for (const d of [base, base + 2, 7, 9.5, 12, 15, 18]) {
         for (const [ux, uy] of dirs) { const x = ax + ux * d, y = ay + uy * d; if (okAt(x, y)) { pos = [x, y]; if (d > base + 2.1) lead = [ax + ux * SYM[it.layer], ay + uy * SYM[it.layer], x - ux * R, y - uy * R]; break; } }
         if (pos) break;
       }
@@ -557,13 +631,16 @@ function sheetScene() {
       }
       if (!pos) { const p = riverAt(it, .5); pos = T(p[0], p[1]); conflicts.push(it.name); }
     } else {
-      const subs = KSUBS[it.key];
-      const [cx, cy] = T(it.lx, it.ly);
-      const inK = (x, y) => inPoly(subs, bx + (x - mx) / k, by + (y - my) / k) && [[R, 0], [-R, 0], [0, R], [0, -R]].every(([a, b]) => inPoly(subs, bx + (x + a - mx) / k, by + (y + b - my) / k));
-      search: for (let rr = 0; rr <= 16; rr += 1.2) {
+      // plocha (kraj, pohoří): kroužek celý uvnitř plochy, co nejblíž bodu popisku
+      const subs = it.subs;
+      const [cx, cy] = it.layer === 'kraje' ? T(it.lx, it.ly) : T(it.x, it.y);
+      const inK = (x, y) => [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]].every(([a, b]) => inPoly(subs, bx + (x + a - mx) / k, by + (y + b - my) / k));
+      search: for (let rr = 0; rr <= 18; rr += 1.2) {
         const steps = rr ? Math.max(8, Math.round(rr * 4)) : 1;
         for (let i = 0; i < steps; i++) { const a = i / steps * Math.PI * 2, x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; if (inK(x, y) && okAt(x, y)) { pos = [x, y]; break search; } }
       }
+      // úzká plocha: střed kroužku aspoň uvnitř
+      if (!pos) search2: for (let rr = 0; rr <= 18; rr += 1) { const steps = rr ? Math.max(8, Math.round(rr * 4)) : 1; for (let i = 0; i < steps; i++) { const a = i / steps * Math.PI * 2, x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; if (inPoly(subs, bx + (x - mx) / k, by + (y - my) / k) && okAt(x, y)) { pos = [x, y]; break search2; } } }
       if (!pos) { pos = [cx, cy]; conflicts.push(it.name); }
     }
     placed.push({ x: pos[0], y: pos[1] });
@@ -573,42 +650,46 @@ function sheetScene() {
   marks.forEach(m => { m.n = num.get(m.it.key); });
   const colW = (PW - 2 * MX) / cols;
   const list = order.map((it, i) => ({ it, n: i + 1, x: MX + Math.floor(i / rows) * colW, y: listTop + (i % rows) * RH + RH / 2, w: colW - 6 }));
-  return { k, mx, my, mw, mh, T, vb: [bx, by, bw, bh], marks, list, title, sub, sub2, titleBox, footY, n, numbered, syms, conflicts, mapBot, listTop };
+  return { k, mx, my, mw, mh, T, vb: [bx, by, bw, bh], marks, list, title, sub, sub2, titleBox, footY, n, numbered, syms, conflicts, mapBot, listTop, lays };
 }
-// kontrola překryvů (pro testy): kroužky navzájem a kroužky se značkami
+// kontrola překryvů (pro testy): kroužky navzájem, kroužky se značkami, kroužky s titulkem a mimo mapu
 function sheetOverlaps(sc) {
   const out = [];
   for (let i = 0; i < sc.marks.length; i++) {
     const a = sc.marks[i];
     for (let j = i + 1; j < sc.marks.length; j++) { const b = sc.marks[j]; if (Math.hypot(a.x - b.x, a.y - b.y) < 2 * R) out.push(`${a.n}x${b.n}`); }
     for (const sy of sc.syms) if (Math.hypot(sy.x - a.x, sy.y - a.y) < R + sy.r) out.push(`${a.n}x${BYKEY[sy.key].name}`);
+    if (a.y + R > sc.mapBot) out.push(`${a.n} pod mapou`);
   }
   return out.concat(sc.conflicts.map(c => 'nelze umístit: ' + c));
 }
 const footerText = () => `Slepá mapa č. ${S.seed}`;
-const C = { ink: '#000000', grey: '#A6A6A6', text2: '#333333', line: '#9A9A9A', rule: '#BBBBBB' };
+const C = { ink: '#000000', grey: '#A6A6A6', text2: '#333333', line: '#9A9A9A', rule: '#BBBBBB', hill: '#E4E4E4', hillN: '#CFCFCF', water: '#8C8C8C' };
 
 function sheetSVG(sc) {
   const FONT = "-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif";
-  const kind = S.sheet, f2 = (v) => v.toFixed(2);
+  const f2 = (v) => v.toFixed(2), on = (k) => sc.lays.includes(k);
   let s = `<svg xmlns="${SVGNS}" viewBox="0 0 ${PW} ${PH}" font-family="${FONT}" role="img" aria-label="Náhled pracovního listu">`;
   s += `<rect width="${PW}" height="${PH}" fill="#fff"/>`;
   s += `<svg x="${f2(sc.mx)}" y="${f2(sc.my)}" width="${f2(sc.mw)}" height="${f2(sc.mh)}" viewBox="${sc.vb.map(v => v.toFixed(1)).join(' ')}">`;
   const sw = (mm) => (mm / sc.k).toFixed(2);
-  const kOn = kind === 'kraje' || kind === 'mix';
+  const kOn = on('kraje');
   s += `<g fill="#fff" stroke="${kOn ? C.ink : C.grey}" stroke-width="${sw(kOn ? .25 : .22)}" stroke-linejoin="round">` + M.layers.kraje.map(k => `<path d="${k.d}" fill-rule="evenodd"/>`).join('') + '</g>';
+  if (on('pohori')) s += `<g stroke="${C.grey}" stroke-width="${sw(.2)}" stroke-linejoin="round">` + M.layers.pohori.map(p => `<path d="${p.d}" fill="${sc.numbered.has('pohori:' + p.id) ? C.hillN : C.hill}" fill-rule="evenodd"/>`).join('') + '</g>';
   const dash = `stroke-dasharray="${sw(1.4)} ${sw(.8)}"`;
-  const rBlack = M.layers.reky.filter(r => kind === 'reky' || sc.numbered.has('reky:' + r.id));
+  const rBlack = M.layers.reky.filter(r => sc.numbered.has('reky:' + r.id));
   const rGrey = M.layers.reky.filter(r => !rBlack.includes(r));
   if (rGrey.length) s += `<g fill="none" stroke="${C.grey}" stroke-width="${sw(.3)}" ${dash} stroke-linecap="round" stroke-linejoin="round">` + rGrey.map(r => `<path d="${r.d}"/>`).join('') + '</g>';
   if (rBlack.length) s += `<g fill="none" stroke="${C.ink}" stroke-width="${sw(.4)}" ${dash} stroke-linecap="round" stroke-linejoin="round">` + rBlack.map(r => `<path d="${r.d}"/>`).join('') + '</g>';
+  if (on('vody')) s += `<g stroke-linejoin="round">` + M.layers.vody.map(v => { const nb = sc.numbered.has('vody:' + v.id); return `<path d="${v.d}" fill="${nb ? C.ink : C.water}" stroke="${nb ? C.ink : C.water}" stroke-width="${sw(.25)}"/>`; }).join('') + '</g>';
   s += `<path d="${M.obrys}" fill="none" stroke="${C.ink}" stroke-width="${sw(.6)}" stroke-linejoin="round"/>`;
   s += '</svg>';
   s += `<text x="${MX}" y="${f2(sc.titleBox[1] + 5.5)}" font-size="5.5" font-weight="700" fill="${C.ink}">${esc(sc.title)}</text>`;
   s += `<text x="${MX}" y="${f2(sc.titleBox[1] + 11)}" font-size="3.4" fill="${C.text2}">${esc(sc.sub)}</text>`;
-  s += `<text x="${MX}" y="${f2(sc.titleBox[1] + 15.5)}" font-size="3.4" fill="${C.text2}">${esc(sc.sub2)}</text>`;
+  sc.sub2.forEach((t, i) => { s += `<text x="${MX}" y="${f2(sc.titleBox[1] + 15.5 + i * 4.3)}" font-size="3.4" fill="${C.text2}">${esc(t)}</text>`; });
   for (const sy of sc.syms) {
-    if (sy.key.startsWith('pohori:')) s += `<path d="M${f2(sy.x)} ${f2(sy.y - 1.9)}l2 3.3h-4z" fill="${C.ink}" stroke="#fff" stroke-width=".3" stroke-linejoin="round"/>`;
+    if (sy.key.startsWith('vody:')) continue;
+    if (sy.key.startsWith('vrcholy:')) s += `<path d="M${f2(sy.x)} ${f2(sy.y - 1.9)}l2 3.3h-4z" fill="${C.ink}" stroke="#fff" stroke-width=".3" stroke-linejoin="round"/>`;
     else s += `<circle cx="${f2(sy.x)}" cy="${f2(sy.y)}" r="1.15" fill="${C.ink}" stroke="#fff" stroke-width=".35"/>`;
   }
   for (const m of sc.marks) {
@@ -632,26 +713,44 @@ function sheetSVG(sc) {
 function wavePath(x0, yc) { const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push([x0 + t * 7.5, yc - Math.sin(t * Math.PI * 6) * 0.75]); } return pts; }
 
 let scene = null;
+// adresa listu: #list&v=kraje.reky&n=20&l=1234 (v = kategorie, n = 10/20/vse, l = číslo listu); samotné #list platí dál
+const sheetHash = () => `#list&v=${activeLayers().join('.')}&n=${S.count === 'all' ? 'vse' : S.count}&l=${S.seed}`;
+function readSheetHash() {
+  const h = location.hash.slice(1).split('&'); if (h[0] !== 'list') return;
+  const o = Object.fromEntries(h.slice(1).map(x => x.split('=')).filter(x => x.length === 2).map(([a, b]) => [a, decodeURIComponent(b)]));
+  if (o.v) { const ks = o.v.split(/[.,]/).filter(k => LBY[k]); if (ks.length) for (const l of LAYERS) S.layers[l.key] = ks.includes(l.key); }
+  if (['10', '20'].includes(o.n)) S.count = o.n; else if (o.n === 'vse' || o.n === 'all') S.count = 'all';
+  if (o.l && /^\d{1,9}$/.test(o.l)) S.seed = o.l;
+  save();
+}
+function syncHash() { const h = sheetHash(); if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h); }
+function sheetInfoText(sc) {
+  const c = sheetCount();
+  const what = joinCs(sc.lays.map((l, i) => i ? LOWER(LBY[l].label) : LBY[l].label));
+  $('sheetWhat').textContent = `${what} · ${S.count === 'all' ? 'Vše' : S.count + ' otázek'}`;
+  $('sheetInfo').textContent = `${sc.n} ${sc.n >= 5 ? 'položek' : 'položky'} · A4 na šířku · ${footerText()}` +
+    (c.capped ? ` · Na list se vejde nejvýš ${SHEET_MAX} položek, vybráno ${SHEET_MAX} z ${c.want}.` : '');
+}
 function renderSheet() {
   scene = sheetScene();
   $('sheet').innerHTML = sheetSVG(scene);
   $('seed').value = S.seed;
   $('showSol').setAttribute('aria-checked', String(!!S.sol));
-  document.querySelectorAll('#sheetKind button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === S.sheet)));
-  $('sheetInfo').textContent = `${scene.n} prvků · A4 na šířku · ${footerText()}`;
+  sheetInfoText(scene);
+  syncHash();
 }
-function openSheet() { location.hash = 'list'; }
+let fromMap = false;
+function openSheet() { fromMap = true; location.hash = sheetHash().slice(1); }
+const isSheet = () => /^#list(&|$)/.test(location.hash);
 function route() {
-  const sheet = location.hash === '#list';
+  const sheet = isSheet();
   $('sheetView').hidden = !sheet; $('game').hidden = sheet;
-  if (sheet) { renderSheet(); window.scrollTo(0, 0); gcEvent('slepa-mapa-list', 'Slepá mapa: pracovní list'); }
+  if (sheet) { readSheetHash(); renderSheet(); window.scrollTo(0, 0); gcEvent('slepa-mapa-list', 'Slepá mapa: pracovní list'); }
   else renderAll();
 }
-window.addEventListener('hashchange', route);
-$('toMap').onclick = (e) => { e.preventDefault(); if (history.length > 1 && location.hash === '#list') history.back(); else { location.hash = ''; } };
-$('sheetKind').innerHTML = SHEETS.map(([v, t]) => `<button type="button" data-s="${v}" aria-pressed="false">${t}</button>`).join('');
-document.querySelectorAll('#sheetKind button').forEach(b => b.onclick = () => { S.sheet = b.dataset.s; save(); renderSheet(); });
-$('seed').oninput = (e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 9); S.seed = v || '1'; save(); scene = sheetScene(); $('sheet').innerHTML = sheetSVG(scene); $('sheetInfo').textContent = `${scene.n} prvků · A4 na šířku · ${footerText()}`; };
+window.addEventListener('hashchange', () => { if (isSheet() && !$('sheetView').hidden) { readSheetHash(); renderSheet(); } else route(); });
+$('toMap').onclick = (e) => { e.preventDefault(); if (fromMap && isSheet()) { fromMap = false; history.back(); } else location.hash = ''; };
+$('seed').oninput = (e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 9); S.seed = v || '1'; save(); scene = sheetScene(); $('sheet').innerHTML = sheetSVG(scene); sheetInfoText(scene); syncHash(); };
 $('newSheet').onclick = () => { S.seed = newSeed(); save(); renderSheet(); };
 $('showSol').onclick = () => { S.sol = !S.sol; save(); renderSheet(); };
 $('print').onclick = () => { gcEvent('slepa-mapa-tisk', 'Slepá mapa: tisk listu'); window.print(); };
@@ -661,5 +760,5 @@ buildMap();
 view = S.mode === 'prohl' ? 'browse' : 'setup';
 if ('ResizeObserver' in window) new ResizeObserver(() => rescale()).observe(svg);
 route();
-window.SlepaMapa = { pickAll, ITEMS, S, sheetScene, sheetOverlaps, renderSheet, pickAt, applyLayers, get view() { return view; }, get Q() { return Q; } };
+window.SlepaMapa = { pickAll, ITEMS, BYKEY, S, sheetScene, sheetItems, sheetOverlaps, renderSheet, pickAt, applyLayers, get view() { return view; }, get Q() { return Q; } };
 })();

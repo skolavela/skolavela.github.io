@@ -1,4 +1,4 @@
-// Hraje celé kvízy až na obrazovku Hotovo: Najdi + Co to je, 10/20/Vše, náhodné chyby, ťuknutí mimo, Enter.
+// Hraje celé kvízy až na obrazovku Hotovo (v1.1: chybná odpověď v Najdi = jiný prvek stejné kategorie): Najdi + Co to je, 10/20/Vše, náhodné chyby, ťuknutí mimo, Enter.
 const puppeteer = require('puppeteer-core');
 const B = process.env.B || 'http://127.0.0.1:8765';
 const sleep = (t) => new Promise(r => setTimeout(r, t));
@@ -17,7 +17,7 @@ const spot = (k) => pg.evaluate((k) => {
   for (let x = Math.ceil(r.left); x < r.right; x += 3) for (let y = Math.ceil(Math.max(0, r.top)); y < Math.min(innerHeight, r.bottom); y += 3) if (good(x, y)) return [x, y];
   return null;
 }, k);
-const LS = ['kraje', 'mesta', 'reky', 'pohori']; let fails = 0;
+const LS = ['kraje', 'mesta', 'reky', 'pohori', 'vrcholy', 'vody']; let fails = 0;
 const runs = [];
 const ONLY = process.env.ONLY;
 for (const vp of [[1180, 820], [390, 844]]) for (const mode of ['najdi', 'coto']) for (const count of ['10', '20', 'all'])
@@ -45,7 +45,7 @@ for (const run of runs) {
     if (run.mode === 'najdi') {
       if (rand() < .15) { const r = await pg.$eval('#map', e => { const b = e.getBoundingClientRect(); return [b.left + 3, b.top + 3]; }); await pg.mouse.click(...r); outside++; await sleep(20); }
       let key = st.cur;
-      if (beWrong) { const others = await pg.evaluate((c) => SlepaMapa.ITEMS.filter(i => SlepaMapa.S.layers[i.layer] && i.key !== c).map(i => i.key), st.cur); key = others[Math.floor(rand() * others.length)]; }
+      if (beWrong) { const others = await pg.evaluate((c) => SlepaMapa.ITEMS.filter(i => SlepaMapa.S.layers[i.layer] && i.key !== c && i.layer === c.split(':')[0]).map(i => i.key), st.cur); key = others[Math.floor(rand() * others.length)]; }
       const p = await spot(key);
       if (!p) { console.log('  NEDOSAŽITELNÉ', key); key = null; }
       if (p) { await pg.evaluate(() => document.getElementById('map').scrollIntoView({ block: 'center' })); const p2 = await spot(key); const pre = await pg.evaluate((p) => [SlepaMapa.Q.pos, SlepaMapa.pickAt(...p), document.elementFromPoint(...p).getAttribute('class')], p2); await pg.mouse.click(...p2); const post = await pg.evaluate(() => [SlepaMapa.Q.pos, SlepaMapa.Q.answered]); if (!post[1]) console.log('   click', key, JSON.stringify(p2), JSON.stringify(pre), JSON.stringify(post)); }

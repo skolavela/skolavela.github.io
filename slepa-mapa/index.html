@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Slepá mapa - Velappky</title>
 <meta name="theme-color" content="#FFFFFF">
-<meta name="description" content="Slepá mapa Česka: kraje, krajská města, řeky a pohoří. Hledání na mapě, poznávání a pracovní list k tisku.">
+<meta name="description" content="Slepá mapa Česka: kraje, krajská města, řeky, pohoří, vrcholy a vodní plochy. Hledání na mapě, poznávání a pracovní list k tisku.">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/velappky.css?v=202611111100">
-<link rel="stylesheet" href="style.css?v=202611111240">
-<script src="slepa-mapa.data.js?v=202611111230" defer></script>
-<script src="app.js?v=202611111240" defer></script>
+<link rel="stylesheet" href="style.css?v=202611301000">
+<script src="slepa-mapa.data.js?v=202611301000" defer></script>
+<script src="app.js?v=202611301000" defer></script>
 </head>
 <body class="is-app">
 
@@ -44,7 +44,7 @@
   </div>
   <div class="a-card sm-mapcard" id="mapcard">
     <svg class="sm-map" id="map" viewBox="0 0 1000 580" role="group" aria-label="Slepá mapa Česka"></svg>
-    <p class="c-meta sm-attr" id="attr">Mapové podklady: ČÚZK, Data200, CC BY 4.0, zjednodušeno. Sousední státy: Natural Earth.</p>
+    <p class="c-meta sm-attr" id="attr">Mapové podklady: ČÚZK, Data200 vč. geomorfologických jednotek, CC BY 4.0, zjednodušeno. Sousední státy: Natural Earth.</p>
   </div>
   <section class="a-card sm-w sm-task" id="task" aria-label="Zadání"></section>
   <p class="sr-only" id="live" role="status" aria-live="polite"></p>
@@ -56,8 +56,9 @@
       <span data-icon="ui_back" style="width:17px;height:17px;display:inline-flex"></span><span>Zpět na mapu</span>
     </a>
     <div class="c-field">
-      <span class="c-label" id="lbl-kind">Na listu</span>
-      <div class="c-seg" role="group" aria-labelledby="lbl-kind" id="sheetKind"></div>
+      <span class="c-label">Na listu</span>
+      <p class="sm-what" id="sheetWhat"></p>
+      <p class="c-meta">Stejné kategorie a počet otázek jako na mapě.</p>
     </div>
     <div class="c-field">
       <label class="c-label" for="seed">Číslo listu</label>
@@ -76,7 +77,7 @@
       <span>Vytisknout / uložit PDF</span>
     </button>
     <p class="c-meta" id="sheetInfo"></p>
-    <p class="c-meta">Mapové podklady: ČÚZK, Data200, CC BY 4.0, zjednodušeno.</p>
+    <p class="c-meta">Mapové podklady: ČÚZK, Data200 vč. geomorfologických jednotek, CC BY 4.0, zjednodušeno.</p>
   </section>
   <section class="a-stage" aria-label="Náhled listu">
     <div class="a-sheet sm-sheet" id="sheet"></div>
@@ -96,7 +97,7 @@
   </div>
 </footer>
 
-<script src="/assets/data.js?v=202611111130"></script>
+<script src="/assets/data.js?v=202611231045"></script>
 <script src="/assets/nav.js?v=202611102250"></script>
 <script src="/assets/icons.js?v=202611111130"></script>
 <script>document.querySelectorAll("[data-icon]").forEach(function (el) { el.innerHTML = window.VELA_ICONS[el.dataset.icon] || ""; });</script>

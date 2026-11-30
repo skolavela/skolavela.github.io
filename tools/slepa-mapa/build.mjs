@@ -37,6 +37,16 @@ const POHORI = {
   'Novohradské hory': ['6A', 'Q1543660'], 'Brdy': ['7A', 'Q3489993'],
   'Českomoravská vrchovina': ['5A', 'Q871238'], 'Orlické hory': ['6A', 'Q358361'],
   'Hrubý Jeseník': ['6A', 'Q280987'], 'Moravskoslezské Beskydy': ['6A', 'Q1365195'], 'Bílé Karpaty': ['6A', 'Q1338173'] };
+// Nejvyšší vrcholy -> výška v Data200 (REL/ElevP, ZV2), rozliší stejnojmenné vrcholy
+const VRCHOLY = { 'Sněžka': 1603, 'Praděd': 1491, 'Lysá hora': 1324, 'Plechý': 1378, 'Klínovec': 1244, 'Králický Sněžník': 1423,
+  'Velká Deštná': 1116, 'Smrk': 1124, 'Ještěd': 1012, 'Čerchov': 1041, 'Javořice': 837, 'Velká Javořina': 970, 'Tok': 865 };
+// Vodní plochy -> jména ploch v Data200 (HYDRO/LakeresA, NAMN1); více ploch se sloučí
+const VODY = { 'Lipno': ['vodní nádrž Lipno I'], 'Orlík': ['vodní nádrž Orlík'], 'Slapy': ['vodní nádrž Slapy'],
+  'Švihov (Želivka)': ['vodní nádrž Švihov'], 'Nové Mlýny': ['vodní nádrž Nové Mlýny-horní', 'vodní nádrž Nové Mlýny-střední', 'vodní nádrž Nové Mlýny-dolní'],
+  'Nechranice': ['vodní nádrž Nechranice'], 'Dalešice': ['vodní nádrž Dalešice'], 'Vranov': ['vodní nádrž Vranov'],
+  'Rožmberk': ['Rožmberk'], 'Máchovo jezero': ['Máchovo jezero'] };
+const SIMPLIFY_P = 'interval=450';         // plochy pohoří: jen přibližný rozsah
+const SIMPLIFY_V = 'interval=60';          // vodní plochy: malé, zjednodušit málo
 const SOUSEDE = { DEU: 'Německo', POL: 'Polsko', SVK: 'Slovensko', AUT: 'Rakousko' };
 
 // KE KONTROLE - 4. pád (koho, co) pro zadání "Najdi …", vyplněno ručně
@@ -54,7 +64,12 @@ const AKUZATIV = {
   'Krkonoše': 'Krkonoše', 'Jizerské hory': 'Jizerské hory', 'Lužické hory': 'Lužické hory', 'Krušné hory': 'Krušné hory',
   'Český les': 'Český les', 'Šumava': 'Šumavu', 'Novohradské hory': 'Novohradské hory', 'Brdy': 'Brdy',
   'Českomoravská vrchovina': 'Českomoravskou vrchovinu', 'Orlické hory': 'Orlické hory', 'Hrubý Jeseník': 'Hrubý Jeseník',
-  'Moravskoslezské Beskydy': 'Moravskoslezské Beskydy', 'Bílé Karpaty': 'Bílé Karpaty' };
+  'Moravskoslezské Beskydy': 'Moravskoslezské Beskydy', 'Bílé Karpaty': 'Bílé Karpaty',
+  'Sněžka': 'Sněžku', 'Praděd': 'Praděd', 'Lysá hora': 'Lysou horu', 'Plechý': 'Plechý', 'Klínovec': 'Klínovec',
+  'Králický Sněžník': 'Králický Sněžník', 'Velká Deštná': 'Velkou Deštnou', 'Smrk': 'Smrk', 'Ještěd': 'Ještěd',
+  'Čerchov': 'Čerchov', 'Javořice': 'Javořici', 'Velká Javořina': 'Velkou Javořinu', 'Tok': 'Tok',
+  'Lipno': 'Lipno', 'Orlík': 'Orlík', 'Slapy': 'Slapy', 'Švihov (Želivka)': 'Švihov (Želivku)', 'Nové Mlýny': 'Nové Mlýny',
+  'Nechranice': 'Nechranice', 'Dalešice': 'Dalešice', 'Vranov': 'Vranov', 'Rožmberk': 'Rožmberk', 'Máchovo jezero': 'Máchovo jezero' };
 
 // ---------- pomocné ----------
 const ms = (cmd) => mapshaper.runCommands(cmd);
@@ -89,6 +104,21 @@ for (const lvl of ['5A', '6A', '7A']) {
   await ms(`-i ${SRC}/NAME/GName${lvl}.shp encoding=utf8 ${INIT} -filter "${names.join(' || ')}" -dissolve NAMN1 ` +
     `-o ${TMP}/pohoriPlochy${lvl}.json format=geojson -points inner -o ${TMP}/pohori${lvl}.json format=geojson`);
 }
+
+// ---------- 4b. plochy pohoří pro mapu: ořez na ČR a zjednodušení (jen přibližný rozsah) ----------
+for (const lvl of ['5A', '6A', '7A']) await ms(`-i ${TMP}/pohoriPlochy${lvl}.json ${INIT} -clip ${TMP}/stat.json ` +
+  `-simplify ${SIMPLIFY_P} keep-shapes -filter-slivers -o ${TMP}/pohoriD${lvl}.json format=geojson`);
+
+// ---------- 4c. vodní plochy (LakeresA): výběr podle jména, sloučení částí, vnitřní bod ----------
+const vodyMap = Object.fromEntries(Object.entries(VODY).flatMap(([n, a]) => a.map(x => [x, n])));
+fs.writeFileSync(path.join(TMP, 'vodyMap.json'), JSON.stringify(vodyMap));
+await ms(`-i ${SRC}/HYDRO/LakeresA.shp encoding=utf8 ${INIT} -filter "${Object.keys(vodyMap).map(n => 'NAMN1==' + q(n)).join(' || ')}" ` +
+  `-each "G=${'{'}${Object.entries(vodyMap).map(([a, b]) => q(a) + ':' + q(b)).join(',')}${'}'}[NAMN1]" -dissolve G ` +
+  `-simplify ${SIMPLIFY_V} keep-shapes -o ${TMP}/vody.json format=geojson -points inner -o ${TMP}/vodyBody.json format=geojson`);
+
+// ---------- 4d. nejvyšší vrcholy (REL/ElevP): jméno + výška ----------
+await ms(`-i ${SRC}/REL/ElevP.shp encoding=utf8 ${INIT} -filter "${Object.entries(VRCHOLY).map(([n, v]) => `(NAMN1==${q(n)} && ZV2==${v})`).join(' || ')}" ` +
+  `-o ${TMP}/vrcholy.json format=geojson`);
 
 // ---------- 5. sousední státy (Natural Earth, WGS84 -> Křovák) ----------
 await ms(`-i ${SRC}/ne/ne_10m_admin_0_countries.shp encoding=utf8 -filter "${[...Object.keys(SOUSEDE), 'CZE'].map(c => 'ADM0_A3==' + q(c)).join(' || ')}" ` +
@@ -220,6 +250,33 @@ const pohori = Object.entries(POHORI).map(([n, [lvl, qid]]) => {
   }
   return { id: slug(n), name: n, akuzativ: AKUZATIV[n], x: r1(x), y: r1(y) };
 }).filter(Boolean);
+// plochy pohoří (tvar) k bodům pohoří
+const pohD = ['5A', '6A', '7A'].flatMap(l => readGJ(`pohoriD${l}.json`).features);
+for (const p of pohori) {
+  const f = pohD.find(f => f.properties.NAMN1 === upper(p.name));
+  if (!f || !f.geometry) { missing.push('plocha pohoří: ' + p.name); continue; }
+  p.d = geomD(f.geometry);
+}
+// vodní plochy
+const vodyF = readGJ('vody.json').features, vodyB = readGJ('vodyBody.json').features;
+const vody = Object.keys(VODY).map(n => {
+  const f = vodyF.find(f => f.properties.G === n), b = vodyB.find(b => b.properties.G === n);
+  if (!f || !f.geometry || !b) { missing.push('vodní plocha: ' + n); return null; }
+  return { id: slug(n), name: n, akuzativ: AKUZATIV[n], d: geomD(f.geometry), ...pt(b.geometry.coordinates) };
+}).filter(Boolean);
+// vrcholy + pohoří, do kterého vrchol patří (vrchol leží v ploše pohoří z Data200, nebo do 2 km od ní)
+const vrchF = readGJ('vrcholy.json').features;
+const vrchReport = [];
+const vrcholy = Object.entries(VRCHOLY).map(([n, v]) => {
+  const f = vrchF.find(f => f.properties.NAMN1 === n && f.properties.ZV2 === v);
+  if (!f) { missing.push('vrchol: ' + n); return null; }
+  const [x, y] = T(f.geometry.coordinates);
+  let best = null, bestD = Infinity;
+  for (const pl of plochy) { const rings = ringsOf(pl.geometry); const d = inside(rings, x, y) ? 0 : edgeDist(rings, x, y); if (d < bestD) { bestD = d; best = pl; } }
+  const own = best && bestD <= 2000 * S ? pohori.find(p => upper(p.name) === best.properties.NAMN1) : null;
+  vrchReport.push(`  ${n.padEnd(18)} ${String(v).padStart(4)} m  ${own ? own.name + (bestD ? ` (${(bestD / S / 1000).toFixed(1)} km od okraje)` : '') : 'mimo pohoří ze seznamu'}`);
+  return { id: slug(n), name: n, akuzativ: AKUZATIV[n], vyska: v, pohori: own ? own.id : null, x: r1(x), y: r1(y) };
+}).filter(Boolean);
 // kontrola dvojic pohoří - krajské město
 const pary = [];
 for (const p of pohori) for (const c of mesta) { const px = Math.hypot(p.x - c.x, p.y - c.y) * PHONE_W / VBW; if (px < MIN_PX) pary.push(`  ${p.name} - ${c.name}: ${px.toFixed(1)} px`); }
@@ -233,14 +290,16 @@ const cze = sousF.find(f => f.properties.ADM0_A3 === 'CZE');
 
 const MAP = { viewBox: `0 0 ${VBW} ${VBH}`, rotace: +(theta * 180 / Math.PI).toFixed(3), meritko: +(1 / S).toFixed(1),
   neighbors, podklad: cze ? geomD(cze.geometry) : '', obrys: geomD(obrys),
-  layers: { kraje, mesta, reky, pohori } };
+  layers: { kraje, mesta, reky, pohori, vrcholy, vody } };
 
-const all = [...kraje, ...mesta, ...reky, ...pohori];
+const all = [...kraje, ...mesta, ...reky, ...pohori, ...vrcholy, ...vody];
 const header = `/* Slepá mapa - mapová data. GENEROVÁNO: tools/slepa-mapa/build.mjs (${new Date().toISOString().slice(0, 10)}).
    Mapové podklady: ČÚZK, Data200, CC BY 4.0, zjednodušeno. Sousední státy: Natural Earth (public domain).
    Kraje: hranice krajů ČÚZK Data200 (PolbndRegDA). Řeky: vodní toky ČÚZK Data200 (WatrcrsL), oříznuté na ČR.
    Krajská města: sídla ČÚZK Data200 (BuiltupP). Pohoří: středy ploch pohoří, ČÚZK Data200 (geomorfologické jednotky
-   GName5A/6A/7A, vnitřní bod mapshaper -points inner; když je bod blízko krajského města, posunutý uvnitř plochy dál od něj).
+   GName5A/6A/7A, vnitřní bod mapshaper -points inner; když je bod blízko krajského města, posunutý uvnitř plochy dál od něj),
+   plochy pohoří: tytéž geomorfologické jednotky, oříznuté na ČR a zjednodušené (${SIMPLIFY_P} m).
+   Nejvyšší vrcholy: výškové body ČÚZK Data200 (REL/ElevP). Vodní plochy: ČÚZK Data200 (HYDRO/LakeresA).
    S-JTSK (Křovák) otočený o ${(theta * 180 / Math.PI).toFixed(2)}° tak, aby byl sever nahoře; 1 jednotka = ${(1 / S).toFixed(0)} m.
    Ručně neupravovat. */
 // KE KONTROLE - 4. pád (akuzativ) pro zadání "Najdi …":
@@ -255,12 +314,16 @@ console.log(`  kraje   ${kraje.length}/14`);
 console.log(`  města   ${mesta.length}/13`);
 console.log(`  řeky    ${reky.length}/12`);
 console.log(`  pohoří  ${pohori.length}/13`);
+console.log(`  vrcholy ${vrcholy.length}/${Object.keys(VRCHOLY).length}`);
+console.log(`  vody    ${vody.length}/${Object.keys(VODY).length}`);
 console.log(`  sousedé ${neighbors.length}/4`);
 console.log('  chybí:  ' + (missing.length ? missing.join(', ') : 'nic'));
 console.log(`  otočení ${(theta * 180 / Math.PI).toFixed(2)}°, 1 jednotka = ${(1 / S).toFixed(0)} m`);
 console.log(`  soubor  ${path.relative(path.join(DIR, '..', '..'), OUT)} ${(size / 1024).toFixed(1)} kB` + (size > 300 * 1024 ? '  PŘEKROČENO 300 kB!' : ''));
 console.log('POHOŘÍ - poloha bodu a kontrola proti Wikidatům (CC0):');
 console.log(wdReport.join('\n'));
+console.log('VRCHOLY - výška a pohoří (Data200 REL/ElevP, NAME/GName):');
+console.log(vrchReport.join('\n'));
 console.log('POHOŘÍ - posun od krajských měst:');
 console.log(posun.length ? posun.join('\n') : '  žádný');
 console.log(`KONTROLA DVOJIC pohoří - krajské město (min. ${MIN_PX} px při šířce mapy ${PHONE_W} px):`);

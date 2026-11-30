@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/velappky.css?v=202611111100">
-<link rel="stylesheet" href="style.css?v=202611111215">
+<link rel="stylesheet" href="style.css?v=202611301000">
 </head>
 <body class="is-app">
 
@@ -31,7 +31,7 @@
 </header>
 
 <main class="a-single p-info">
-  <p class="p-info__lead">Slepá mapa Česka na procvičování kraje, krajských měst, řek a pohoří.</p>
+  <p class="p-info__lead">Slepá mapa Česka na procvičování krajů, krajských měst, řek, pohoří, nejvyšších vrcholů a vodních ploch.</p>
   <p>Hodí se do vlastivědy ve 4. a 5. třídě a do zeměpisu na druhém stupni. Dá se používat na tabletu, na počítači i na telefonu, nic se neinstaluje ani neukládá na server.</p>
 
   <h2>Co je na mapě</h2>
@@ -39,7 +39,9 @@
     <li>14 krajů,</li>
     <li>13 krajských měst (Praha je kraj i město),</li>
     <li>12 řek: Labe, Vltava, Morava, Odra, Dyje, Ohře, Jizera, Sázava, Berounka, Otava, Lužnice, Svratka,</li>
-    <li>13 pohoří: Krkonoše, Jizerské hory, Lužické hory, Krušné hory, Český les, Šumava, Novohradské hory, Brdy, Českomoravská vrchovina, Orlické hory, Hrubý Jeseník, Moravskoslezské Beskydy, Bílé Karpaty.</li>
+    <li>13 pohoří jako plochy: Krkonoše, Jizerské hory, Lužické hory, Krušné hory, Český les, Šumava, Novohradské hory, Brdy, Českomoravská vrchovina, Orlické hory, Hrubý Jeseník, Moravskoslezské Beskydy, Bílé Karpaty,</li>
+    <li>13 nejvyšších vrcholů: Sněžka, Praděd, Lysá hora, Plechý, Klínovec, Králický Sněžník, Velká Deštná, Smrk, Ještěd, Čerchov, Javořice, Velká Javořina, Tok,</li>
+    <li>10 vodních ploch: Lipno, Orlík, Slapy, Švihov (Želivka), Nové Mlýny, Nechranice, Dalešice, Vranov, Rožmberk, Máchovo jezero.</li>
   </ul>
   <p>Sousední státy (Německo, Polsko, Slovensko, Rakousko) jsou jen šedý podklad.</p>
 
@@ -49,15 +51,17 @@
     <li><strong>Co to je</strong>: na mapě se zvýrazní jeden prvek a dítě vybírá ze čtyř názvů.</li>
     <li><strong>Prohlížení</strong>: mapa s popisky. Ťuknutím na prvek se ukáže jeho název.</li>
   </ol>
-  <p>Vrstvy (kraje, města, řeky, pohoří) a počet otázek se volí před začátkem. Otázka, na kterou dítě odpoví špatně, se vrátí o tři otázky později. Na konci je přehled chyb a jde procvičit jen je.</p>
+  <p>Kategorie a počet otázek se volí před začátkem, kategorie jdou kombinovat. Když se ptáme na pohoří, platí ťuknutí do pohoří, i když leží v kraji (a naopak). Otázka, na kterou dítě odpoví špatně, se vrátí o tři otázky později. Na konci je přehled chyb a jde procvičit jen je.</p>
+  <p>Úroveň <strong>Těžší</strong> se chová jako dosud. V úrovni <strong>Lehčí</strong> zůstane správně zodpovězený prvek na mapě vyznačený i s názvem až do konce kola, takže zbývajících prvků ubývá. U vrcholu se při správné odpovědi ukáže i pohoří, kam patří. Malé vodní plochy jde trefit i prstem, kolem každé je neviditelná zóna.</p>
 
   <h2>Pracovní list</h2>
-  <p>Černobílý list na A4 na šířku: slepá mapa s očíslovanými prvky a pod ní řádky na odpovědi. Na list jdou vybrat kraje, města, řeky, pohoří nebo mix 20 prvků. Číslo listu určuje výběr i pořadí čísel, takže stejné číslo dá vždy stejný list. Přepínač Řešení vypíše správné názvy. List se vytiskne nebo uloží jako PDF přes tisk v prohlížeči.</p>
+  <p>Černobílý list na A4 na šířku: slepá mapa s očíslovanými prvky a pod ní řádky na odpovědi. List bere stejné kategorie a stejný počet otázek jako mapa, položky vybírá z kategorií rovnoměrně (při 20 otázkách a dvou kategoriích 10 a 10). Na list se vejde nejvýš 30 položek. Číslo listu určuje výběr i pořadí čísel a je i v adrese stránky, takže stejný odkaz dá vždy stejný list. Přepínač Řešení vypíše správné názvy. List se vytiskne nebo uloží jako PDF přes tisk v prohlížeči.</p>
 
   <h2>Zdroje dat</h2>
   <ul>
     <li>Kraje, státní hranice, řeky a krajská města: ČÚZK, Data200, licence CC BY 4.0. Data jsou upravená a zjednodušená pro malé měřítko, řeky jsou oříznuté na území Česka.</li>
-    <li>Polohy pohoří: středy ploch pohoří (geomorfologických celků) z dat ČÚZK Data200. Pokud by bod ležel příliš blízko krajského města, je posunutý uvnitř plochy pohoří dál od něj, aby šly oba prvky na mapě trefit zvlášť.</li>
+    <li>Pohoří: plochy geomorfologických jednotek z dat ČÚZK Data200 (CC BY 4.0), oříznuté na území Česka a zjednodušené, takže odpovídají rozsahu pohoří jen přibližně.</li>
+    <li>Nejvyšší vrcholy: výškové body ČÚZK Data200. Vodní plochy: vodní plochy ČÚZK Data200 (Nové Mlýny jsou tři nádrže dohromady). Obojí CC BY 4.0, upraveno.</li>
     <li>Sousední státy: Natural Earth (volné dílo).</li>
   </ul>
   <p>Mapa je v souřadnicovém systému S-JTSK, otočená tak, aby byl sever nahoře.</p>
