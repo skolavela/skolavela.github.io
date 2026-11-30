@@ -204,10 +204,11 @@ function setMode(m) {
   window.scrollTo(0, 0);
 }
 function printChanged() { if (mode === 'print') buildPrint(); }
-function doPrint() {
-  const btn = $('#printBtn span'), old = btn.textContent; btn.textContent = 'Připravuji…';
-  // vytiskne zadání z náhledu; po tisku připraví nová zadání (každý tisk = nová zadání jako dřív)
-  setTimeout(() => { btn.textContent = old; gcEvent(`sudoku-print-${S.size}-${S.per}`); window.print(); buildPrint(); }, 30);
+function pdfOpts() {
+  // stáhne zadání z náhledu; po stažení připraví nová zadání (každé PDF = nová zadání, jako dřív u tisku)
+  gcEvent(`sudoku-pdf-${S.size}-${S.per}`);
+  const lvl = String(SDK.LEVELS[S.size][S.level].name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return { filename: `sudoku-${S.size}x${S.size}-${lvl}.pdf`, orientation: 'portrait', margin: 15, after: buildPrint };
 }
 
 // ---------- ovládání ----------
@@ -223,7 +224,7 @@ $('#newGame').onclick = () => {
 $('#printSol').onclick = () => { S.printSol = !S.printSol; save(); paintSide(); printChanged(); };
 document.querySelectorAll('.sd-mode button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 if (window.ResizeObserver) new ResizeObserver(fitPreview).observe($('#preview')); else window.addEventListener('resize', fitPreview);
-$('#printBtn').onclick = doPrint;
+VelaPDF.bind($('#pdfBtn'), pdfOpts);
 document.addEventListener('keydown', e => {
   if (!S.game || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.altKey) return;
   const n = S.game.n, k = e.key;

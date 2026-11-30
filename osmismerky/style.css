@@ -34,5 +34,6 @@ textarea.c-input { height: auto; min-height: 64px; padding: 10px 12px; line-heig
   .pg svg { display: inline-block; }
   .pw { border-collapse: collapse; margin: 6mm auto 0; table-layout: fixed; }
   .pw td { white-space: nowrap; overflow: hidden; padding: 0.4mm 1mm; line-height: 1.35; letter-spacing: .02em; vertical-align: top; }
+  .pw .cb { display: inline-block; width: .72em; height: .72em; margin-right: .45em; border: .25mm solid #000; border-radius: .1em; vertical-align: -.02em; }
   .pf { display: flex; justify-content: flex-end; font-family: var(--font); font-size: 8pt; color: var(--text-2); margin-top: 5mm; }
 }

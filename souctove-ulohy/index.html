@@ -11,9 +11,9 @@
 <link rel="stylesheet" href="/assets/velappky.css?v=202611101520">
 <style>@page { size: A4 portrait; margin: 0; }</style>
 <link rel="stylesheet" href="style.css?v=202611101520">
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+<script src="/assets/pdf.js?v=202611301200" defer></script>
 <script src="generator.js?v=202611101520" defer></script>
-<script src="app.js?v=202611101520" defer></script>
+<script src="app.js?v=202611301200" defer></script>
 </head>
 <body class="is-app print-portrait">
 
@@ -88,16 +88,10 @@
       Nový list
     </button>
     <hr class="c-sep">
-    <div class="c-btns">
-      <button class="c-btn c-btn--secondary" type="button" id="pdf">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg>
-        <span>PDF</span>
-      </button>
-      <button class="c-btn c-btn--secondary" type="button" id="tisk">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-join="round" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/></svg>
-        Tisk
-      </button>
-    </div>
+    <button class="c-btn c-btn--secondary" type="button" id="pdf">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg>
+      <span>Stáhnout PDF</span>
+    </button>
     <div class="c-field">
       <label class="c-label" for="cislo">Číslo zadání</label>
       <input class="c-input" type="text" id="cislo" inputmode="numeric" autocomplete="off">

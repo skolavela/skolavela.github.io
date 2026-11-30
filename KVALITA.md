@@ -24,7 +24,7 @@ Tento soubor patří do kořene repozitáře. Při každé změně appky ho čti
 - Výchozí stav je použitelný: appka po otevření něco užitečného ukazuje, nebo má na očích jedno tlačítko Začít.
 - Na obrazovce je nejvýš **3 volby** nastavení. Další patří pod „Možnosti“ (sbalené, se shrnutím aktuální volby).
 - Jedno primární tlačítko na obrazovce.
-- Tisk má všude stejné jedno tlačítko „Vytisknout / uložit PDF“.
+- Pracovní list má všude stejné jedno tlačítko „Stáhnout PDF“ (`assets/pdf.js`). Appka sama tiskový dialog neotevírá: děti si list stáhnou a vytiskne ho dospělý.
 - Žádný programátorský žargon v rozhraní ani na tištěném listu (seed, ID, debug, null, NaN).
 - Žádná angličtina (Submit, Reset, Loading, OK…).
 - Žádné emoji, konfety, body, odznaky, série ani motivační hlášky („Skvělá práce!“). Zpětná vazba je věcná: správně nebo špatně a proč.

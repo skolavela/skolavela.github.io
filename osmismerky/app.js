@@ -63,7 +63,7 @@ function printPage(res, title, withSol) {
   var t = '<table class="pw" style="font-size:' + pt + 'pt">';
   for (var r = 0; r < rows; r++) {
     t += '<tr>';
-    for (var c = 0; c < cols; c++) { var w = words[c * rows + r]; t += '<td style="width:' + colW.toFixed(1) + 'mm">' + (w ? (withSol ? '' : '☐ ') + esc(w) : '') + '</td>'; }
+    for (var c = 0; c < cols; c++) { var w = words[c * rows + r]; t += '<td style="width:' + colW.toFixed(1) + 'mm">' + (w ? (withSol ? '' : '<span class="cb" aria-hidden="true"></span>') + esc(w) : '') + '</td>'; }
     t += '</tr>';
   }
   t += '</table>';
@@ -97,5 +97,5 @@ $('size').oninput = function (e) { st.size = +e.target.value; render(); };
 $('count').oninput = function (e) { st.count = +e.target.value; render(); };
 ['all8', 'dia', 'sol'].forEach(function (k) { $(k).onclick = function () { st[k] = !st[k]; sync(); render(); }; });
 $('regen').onclick = function () { gcEvent('osmismerky-generate', 'Osmisměrka: nová osmisměrka'); st.seed = Math.floor(Math.random() * 1e9) + 1; render(); };
-$('print').onclick = function () { gcEvent('osmismerky-print', 'Osmisměrka: tisk'); window.print(); };
+VelaPDF.bind($('pdf'), function () { gcEvent('osmismerky-pdf', 'Osmisměrka: stažení PDF'); return { filename: 'osmismerka-' + st.seed + '.pdf', orientation: 'portrait', margin: 12 }; });
 sync(); render();

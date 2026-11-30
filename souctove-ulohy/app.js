@@ -215,10 +215,6 @@ function gcEvent(name, title) {
     this.setAttribute("aria-checked", String(!!st.ukazat));
   });
   $("novy").addEventListener("click", newSheet);
-  $("tisk").addEventListener("click", function () {
-    gcEvent("Součtové úlohy: tisk", "Součtové úlohy: tisk");
-    window.print();
-  });
   $("cislo").addEventListener("change", function () {
     var v = this.value.trim() || "1";
     change({ cislo: v });
@@ -227,127 +223,10 @@ function gcEvent(name, title) {
     if (e.key === "Enter") { e.preventDefault(); this.blur(); }
   });
 
-  var fontCache = null;
-  function loadFonts() {
-    if (fontCache) return Promise.resolve(fontCache);
-    var get = function (u) {
-      return fetch(u).then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
-        var b = new Uint8Array(ab), str = "", i;
-        for (i = 0; i < b.length; i += 0x8000) str += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
-        return btoa(str);
-      });
-    };
-    return Promise.all([get("fonts/LiberationSans-Regular.ttf"), get("fonts/LiberationSans-Bold.ttf")])
-      .then(function (f) { fontCache = { r: f[0], b: f[1] }; return fontCache; })
-      .catch(function () { fontCache = false; return fontCache; });
-  }
-  function deaccent(s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
-
-  $("pdf").addEventListener("click", function () {
+  VelaPDF.bind($("pdf"), function () {
     gcEvent("Součtové úlohy: PDF", "Součtové úlohy: PDF");
-    var btn = $("pdf"), lbl = btn.querySelector("span"), old = lbl.textContent;
-    btn.disabled = true; lbl.textContent = "Připravuji…";
-    var jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
-    if (!jsPDFCtor) { alert("Knihovna pro PDF se nenačetla. Použij Tisk a „Uložit jako PDF“."); btn.disabled = false; lbl.textContent = old; return; }
-    loadFonts().then(function (fonts) {
-      var doc = new jsPDFCtor({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-      var fam = "helvetica", txt = deaccent;
-      if (fonts) {
-        doc.addFileToVFS("LS-R.ttf", fonts.r); doc.addFont("LS-R.ttf", "LS", "normal");
-        doc.addFileToVFS("LS-B.ttf", fonts.b); doc.addFont("LS-B.ttf", "LS", "bold");
-        fam = "LS"; txt = function (s) { return s; };
-      }
-      drawPdf(doc, fam, txt);
-      doc.save("souctove-ulohy-" + st.cislo + ".pdf");
-    }).catch(function (e) { alert("Export PDF selhal: " + e.message); })
-      .then(function () { btn.disabled = false; lbl.textContent = old; });
+    return { filename: "souctove-ulohy-" + st.cislo + ".pdf", orientation: "portrait", margin: 0 };
   });
-
-  function drawPdf(doc, fam, txt) {
-    var padX = 14, padY = 12, y = padY, box = 14, gap = 2.4;
-    doc.setFont(fam, "bold"); doc.setFontSize(11); doc.setTextColor(29, 29, 31);
-    y += 3;
-    doc.setFont(fam, "normal"); doc.setFontSize(10); doc.setTextColor(29, 29, 31);
-    var instr = instruction(sheet.typ);
-    doc.text(txt(instr), padX, y);
-    y += 8;
-    var cols = G.gridCols(sheet.typ, sheet.size);
-    var colW = (210 - 2 * padX - (cols === 2 ? 6 : 0)) / cols;
-    var i, col, row, t, tx, ty, startY = y, rowH = 0;
-    function drawBox(x, yy, val, given, asSol) {
-      doc.setDrawColor(given ? 29 : 142, given ? 29 : 142, given ? 31 : 147);
-      doc.setLineWidth(0.35);
-      doc.roundedRect(x, yy, box, box, 2.2, 2.2, "S");
-      if (val != null && val !== "" && (given || asSol)) {
-        if (asSol && !given) doc.setTextColor(3, 114, 182);
-        else doc.setTextColor(29, 29, 31);
-        doc.setFont(fam, given ? "bold" : "normal");
-        doc.setFontSize(11);
-        doc.text(String(val), x + box / 2, yy + box / 2 + 1.6, { align: "center" });
-      }
-    }
-    function drawTri(x, yy, task, sol, showSol) {
-      var n = task.size, givenSet = {};
-      task.given.forEach(function (k) { givenSet[k] = true; });
-      var r, i, idx, w, left, vals = sol || task.values;
-      for (r = n - 1; r >= 0; r--) {
-        w = (n - r) * box + (n - r - 1) * gap;
-        left = x + ((n * box + (n - 1) * gap) - w) / 2;
-        for (i = 0; i < n - r; i++) {
-          idx = G.triIndex(n, r, i);
-          drawBox(left + i * (box + gap), yy + (n - 1 - r) * (box + gap), vals[idx], !!givenSet[idx], showSol);
-        }
-      }
-      return n * box + (n - 1) * gap;
-    }
-    function drawRada(x, yy, task, sol, showSol) {
-      var givenSet = {};
-      task.given.forEach(function (k) { givenSet[k] = true; });
-      var vals = sol || task.values, i;
-      for (i = 0; i < task.size; i++)
-        drawBox(x + i * (box + gap), yy, vals[i], !!givenSet[i], showSol);
-      return box;
-    }
-    col = 0; row = 0; tx = padX; ty = startY;
-    for (i = 0; i < sheet.tasks.length; i++) {
-      t = sheet.tasks[i];
-      var copies = t.multi ? 3 : 1;
-      var block = G.blockSize(t.typ, t.size, copies);
-      if (cols === 2 && col === 1 && block.w > colW) { col = 0; tx = padX; ty += rowH + 5; rowH = 0; }
-      if (col === 0) { tx = padX; }
-      else tx = padX + colW + 6;
-      doc.setFont(fam, "bold"); doc.setFontSize(9); doc.setTextColor(110, 110, 115);
-      doc.text(labels(i), tx, ty + 3);
-      var fy = ty + 5, c, figW = t.size * box + (t.size - 1) * gap;
-      if (t.typ === "rada") figW = t.size * box + (t.size - 1) * gap;
-      for (c = 0; c < copies; c++) {
-        var sol = st.ukazat && t.solutions[c] ? t.solutions[c] : t.values;
-        var fx = tx + (copies > 1 ? c * (figW + 4) : 0);
-        /* pokud se 3 kopie nevejdou vedle sebe, zalam */
-        if (copies > 1 && fx + figW > 210 - padX) {
-          fx = tx + ((c % 2) * (figW + 4));
-          if (c === 2 || (c > 0 && tx + figW * 2 + 4 > 210 - padX && c % 2 === 0)) fy += (t.typ === "rada" ? box : t.size * box + (t.size - 1) * gap) + 3;
-          if (c === 2 && figW * 2 + 4 > 210 - padX - tx) { fx = tx; }
-        }
-        if (t.typ === "trojuhelnik") drawTri(fx, fy, t, sol, st.ukazat);
-        else drawRada(fx, fy, t, sol, st.ukazat);
-      }
-      var h = block.h;
-      rowH = Math.max(rowH, h + 2);
-      if ((st.reseni === "vice" || (st.reseni === "mix" && t.multi))) {
-        doc.setFont(fam, "normal"); doc.setFontSize(8); doc.setTextColor(110, 110, 115);
-        doc.text(txt("Najdi aspoň tři řešení."), tx, ty + h + 2);
-      }
-      if (st.ukazat && t.multi && (t.solCount > 3 || t.hitCap)) {
-        doc.text(txt("a další"), tx + 45, ty + h + 2);
-      }
-      col++;
-      if (col >= cols) { col = 0; ty += rowH + 5; rowH = 0; }
-    }
-    doc.setFont(fam, "normal"); doc.setFontSize(8); doc.setTextColor(110, 110, 115);
-    doc.text(txt("Číslo zadání " + st.cislo), padX, 297 - 8);
-    doc.text("velappky.cz", 210 - padX, 297 - 8, { align: "right" });
-  }
 
   window.addEventListener("resize", scalePage);
   window.addEventListener("hashchange", function () {

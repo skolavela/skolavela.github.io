@@ -111,7 +111,7 @@
   $("seed").addEventListener("blur", function () { if (!this.value) this.value = S.seed; });
   $("newSheet").addEventListener("click", function () { update({ seed: newSeed() }); gcEvent("abaku-novy-list", "Abaku: nový list"); });
   $("showSol").addEventListener("click", function () { update({ sol: !S.sol }); });
-  $("print").addEventListener("click", function () { gcEvent("abaku-tisk", "Abaku: tisk"); window.print(); });
+  VelaPDF.bind($("pdf"), function () { gcEvent("abaku-pdf", "Abaku: stažení PDF"); return { filename: "abaku-list-" + S.seed + ".pdf", orientation: "portrait", margin: 0 }; });
 
   /* ---------- list ---------- */
   var PAGE_W = 210, PAGE_H = 297, MX = 14, MT = 12, MB = 9, HEAD = 12, NAME = 11, SUB = 8, FOOT = 8;

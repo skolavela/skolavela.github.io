@@ -102,7 +102,7 @@ Oblačný okraj, bílý pruh, vlevo „© Základní škola Vela s.r.o.“ (odka
 | Textové pole | `.c-input` | šedé, bez rámečku |
 | Přepínač | `.c-switch` | zapnout/vypnout (řešení, nápověda) |
 | Primární tlačítko | `.c-btn--primary` | **jen jedno na obrazovce** - hlavní akce (Nové bludiště) |
-| Sekundární tlačítka | `.c-btn--secondary` | PDF, Tisk, další akce |
+| Sekundární tlačítka | `.c-btn--secondary` | Stáhnout PDF, další akce |
 | Oddělovač | `.c-sep` | mezi nastavením a výstupem |
 | Poznámka | `.c-meta` | drobný šedý text dole v panelu |
 
@@ -131,6 +131,8 @@ Testuje se na šířkách 375, 390, 768, 820, 1024, 1180, 1440 px. Na žádné �
 - Výchozí A4 na šířku. Appka na výšku přidá `<style>@page { size: A4 portrait; }</style>`, na `<body>` třídu `print-portrait` a na list `a-sheet--portrait`.
 - Obsah listu musí být vektorový (SVG nebo HTML), aby byl tisk ostrý.
 - Jeden list = jedna strana. Ověř náhledem tisku v Safari i Chrome.
+- V appce není tlačítko pro tisk, jen **Stáhnout PDF**. Společný modul `assets/pdf.js` (`VelaPDF.bind(tlačítko, () => ({ filename }))`) vykreslí list podle pravidel `@media print` a `@page` do vektorového PDF a stáhne ho; tiskový dialog se neotevře. Ctrl+P dál funguje přes `@media print`.
+- Název souboru: appka a číslo listu, např. `abaku-list-192975.pdf`.
 
 ## 9. Ikony
 

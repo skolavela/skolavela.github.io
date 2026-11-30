@@ -753,7 +753,7 @@ $('toMap').onclick = (e) => { e.preventDefault(); if (fromMap && isSheet()) { fr
 $('seed').oninput = (e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 9); S.seed = v || '1'; save(); scene = sheetScene(); $('sheet').innerHTML = sheetSVG(scene); sheetInfoText(scene); syncHash(); };
 $('newSheet').onclick = () => { S.seed = newSeed(); save(); renderSheet(); };
 $('showSol').onclick = () => { S.sol = !S.sol; save(); renderSheet(); };
-$('print').onclick = () => { gcEvent('slepa-mapa-tisk', 'Slepá mapa: tisk listu'); window.print(); };
+VelaPDF.bind($('pdf'), () => { gcEvent('slepa-mapa-pdf', 'Slepá mapa: stažení PDF listu'); return { filename: `slepa-mapa-list-${S.seed}${S.sol ? '-reseni' : ''}.pdf`, orientation: 'landscape', margin: 0 }; });
 
 // ---------- start ----------
 buildMap();

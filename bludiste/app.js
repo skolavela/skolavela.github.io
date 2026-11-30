@@ -194,46 +194,7 @@ function renderSVG(st, sc, withSol, preview) {
   return s + '</svg>';
 }
 
-// ---------- PDF ----------
-let fontCache = null;
-async function loadFonts() {
-  if (fontCache) return fontCache;
-  const get = async (u) => {
-    const b = new Uint8Array(await (await fetch(u)).arrayBuffer());
-    let str = ''; for (let i = 0; i < b.length; i += 0x8000) str += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
-    return btoa(str);
-  };
-  try { fontCache = { r: await get('fonts/LiberationSans-Regular.ttf'), b: await get('fonts/LiberationSans-Bold.ttf') }; }
-  catch (e) { fontCache = false; }
-  return fontCache;
-}
-function deaccent(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-async function makePDF(st, sc, jsPDFCtor, fonts) {
-  const doc = new jsPDFCtor({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
-  let fam = 'helvetica', txt = deaccent;
-  if (fonts) {
-    doc.addFileToVFS('LS-R.ttf', fonts.r); doc.addFont('LS-R.ttf', 'LS', 'normal');
-    doc.addFileToVFS('LS-B.ttf', fonts.b); doc.addFont('LS-B.ttf', 'LS', 'bold');
-    fam = 'LS'; txt = s => s;
-  }
-  doc.setProperties({ title: footerText(st), creator: 'Bludiště' });
-  doc.setLineCap('round'); doc.setLineJoin('round');
-  const poly = (pts) => {
-    const d = []; for (let i = 1; i < pts.length; i++) d.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
-    doc.lines(d, pts[0][0], pts[0][1], [1, 1], 'S', false);
-  };
-  doc.setDrawColor(29, 29, 31); doc.setLineWidth(THICK); sc.lines.forEach(poly);
-  doc.setLineWidth(Math.max(.4, THICK * .8)); sc.deco.forEach(poly);
-  doc.setFont(fam, 'bold'); doc.setFontSize(10); doc.setTextColor(29, 29, 31);
-  sc.labels.forEach(L => doc.text(txt(L.text), L.x, L.y, { align: L.anchor === 'middle' ? 'center' : 'left', baseline: 'middle' }));
-  const fy = sc.footerY;
-  doc.setDrawColor(210, 210, 215); doc.setLineWidth(.3); doc.line(12, fy - 4, sc.PW - 12, fy - 4);
-  doc.setFont(fam, 'bold'); doc.setFontSize(10); doc.setTextColor(29, 29, 31);
-  doc.text(txt(footerText(st)), 12, fy + 1.5);
-  return doc;
-}
-
-const API = { openings, footerText, hashSeed, mulberry32, generateMaze, solveMaze, buildScene, renderSVG, makePDF, gridFor, PRESETS };
+const API = { openings, footerText, hashSeed, mulberry32, generateMaze, solveMaze, buildScene, renderSVG, gridFor, PRESETS };
 if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 root.Bludiste = API;
 
@@ -264,11 +225,6 @@ $('size').oninput = e => { const v = +e.target.value; const p = Object.keys(PRES
 $('seed').oninput = e => update({ seed: e.target.value || '1', created: Date.now() });
 $('showSol').onclick = () => update({ showSol: !st.showSol });
 $('newMaze').onclick = () => (gcEvent('bludiste-generate', 'Bludiště: nové bludiště'), update)({ seed: newSeed(), created: Date.now() });
-$('pdf').onclick = async () => {
-  gcEvent('bludiste-pdf', 'Bludiště: export PDF'); const btn = $('pdf'); btn.disabled = true; const lbl = btn.querySelector('span'), o = lbl.textContent; lbl.textContent = 'Připravuji…';
-  try { (await makePDF(st, scene, window.jspdf.jsPDF, await loadFonts())).save(`bludiste-${st.seed}.pdf`); }
-  catch (e) { alert('PDF se nepodařilo vytvořit. Zkuste to prosím znovu.'); }
-  btn.disabled = false; lbl.textContent = o;
-};
+if (window.VelaPDF) VelaPDF.bind($('pdf'), () => { gcEvent('bludiste-pdf', 'Bludiště: stažení PDF'); return { filename: `bludiste-${st.seed}.pdf`, orientation: 'landscape', margin: 0 }; });
 sync(); render();
 })(typeof window !== 'undefined' ? window : globalThis);

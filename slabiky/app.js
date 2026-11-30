@@ -45,5 +45,5 @@ $('rand').onclick = () => {
   const t = TEXTS[lastText]; st.title = t.t; st.text = t.x; $('title').value = t.t; $('src').value = t.x; render();
   if (window.matchMedia && matchMedia('(max-width:899px)').matches) $('sheet').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
-$('print').onclick = () => { gcEvent('slabiky-print', 'Slabiky: tisk'); window.print(); };
+VelaPDF.bind($('pdf'), () => { gcEvent('slabiky-pdf', 'Slabiky: stažení PDF'); const slug = String(st.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); return { filename: 'slabiky' + (slug ? '-' + slug : '') + '.pdf', orientation: 'portrait', margin: [16, 16, 18, 16] }; });
 render();

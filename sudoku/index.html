@@ -9,8 +9,9 @@
 <link rel="stylesheet" href="/assets/velappky.css?v=202611101155">
 <style>@page { size: A4 portrait; }</style>
 <link rel="stylesheet" href="style.css?v=202611101155">
+<script src="/assets/pdf.js?v=202611301200" defer></script>
 <script src="engine.js?v=202611101155" defer></script>
-<script src="app.js?v=202611101155" defer></script>
+<script src="app.js?v=202611301200" defer></script>
 </head>
 <body class="is-app print-portrait">
 
@@ -23,7 +24,7 @@
       <div class="a-name">
         <span class="v-icon tone-teal" data-icon="sudoku"></span>
         <h1>Sudoku</h1>
-        <span class="a-name__sub">4×4, 6×6 a 9×9 s nápovědou a tiskem</span>
+        <span class="a-name__sub">4×4, 6×6 a 9×9 s nápovědou a listy k tisku</span>
       </div>
     </div>
     <a class="v-logo v-logo--small" href="/" aria-label="Velappky - úvod">
@@ -37,7 +38,7 @@
     <div class="a-toolbar">
       <div class="c-seg sd-mode" role="group" aria-label="Režim">
         <button type="button" data-mode="play" aria-pressed="false">Hrát</button>
-        <button type="button" data-mode="print" aria-pressed="false">Vytisknout</button>
+        <button type="button" data-mode="print" aria-pressed="false">Pracovní list</button>
       </div>
       <span class="c-meta sd-status"><span id="meta"></span> · <span id="status"></span></span>
     </div>
@@ -87,7 +88,7 @@
     <div class="sd-printbar"><div class="a-toolbar">
       <div class="c-seg sd-mode" role="group" aria-label="Režim">
         <button type="button" data-mode="play" aria-pressed="false">Hrát</button>
-        <button type="button" data-mode="print" aria-pressed="false">Vytisknout</button>
+        <button type="button" data-mode="print" aria-pressed="false">Pracovní list</button>
       </div>
       
     </div></div>
@@ -109,8 +110,8 @@
           <span>Řešení na 2. stránce</span><span class="c-track" aria-hidden="true"></span>
         </button>
         <hr class="c-sep">
-        <button class="c-btn c-btn--primary" id="printBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/></svg><span>Tisk nebo PDF</span></button>
-        <p class="c-meta">Vytiskne nová zadání ve zvolené velikosti a obtížnosti. PDF uložíte volbou „Uložit jako PDF“ v okně tisku.</p>
+        <button class="c-btn c-btn--primary" id="pdfBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg><span>Stáhnout PDF</span></button>
+        <p class="c-meta">Stáhne PDF se zadáními z náhledu. Po stažení se připraví nová zadání.</p>
       </section>
       <section class="a-stage sd-stage" aria-label="Náhled listu" id="preview"></section>
     </div>
