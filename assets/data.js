@@ -75,11 +75,9 @@ window.VELAPPKY = [
   {
     type: "folder", id: "zemepis", name: "Zeměpis", icon: "zemepis", tone: "yellow",
     items: [
-      /* Zatím neveřejné (čeká na kontrolu), appka běží na /slepa-mapa/:
       { type: "app", id: "slepamapa", name: "Slepá mapa", short: "Kraje, řeky, hory a města",
         url: "/slepa-mapa/", icon: "slepamapa", tone: "yellow", grades: ["1", "2"],
-        keywords: "slepá mapa, Česko, ČR, kraje, řeky, pohoří, krajská města, vlastivěda, zeměpis" }
-      */
+        keywords: "slepá mapa, Česko, ČR, kraje, řeky, pohoří, krajská města, vrcholy, vodní plochy, přehrady, vlastivěda, zeměpis" }
     ]
   },
   {
