@@ -116,7 +116,12 @@
   /* ---------- list ---------- */
   var PAGE_W = 210, PAGE_H = 297, MX = 14, MT = 12, MB = 9, HEAD = 12, NAME = 11, SUB = 8, FOOT = 8;
   var CONTENT_W = PAGE_W - 2 * MX, COL_GAP = 10, LABEL = 9, INSTR = 11, MIN_GAP = 3.5;
-  var B_MAX = 20; /* největší rámeček v mm */
+  var B_MAX = 20; /* největší výška číslice v mm */
+  var BORDER = 0.4; /* tloušťka společného rámečku v mm */
+  function padX(b) { return Math.max(1.2, Math.min(0.22 * b, 2.4)); }
+  function padY(b) { return Math.max(0.6, Math.min(0.1 * b, 1.4)); }
+  function frameH(b) { return b + 2 * padY(b) + 2 * BORDER; }
+  function frameR(b) { return Math.max(1.2, 0.16 * frameH(b)); }
 
   /* Písmo podle velikosti rámečku (mm). */
   function fSmall(b) { return Math.max(3.6, 0.3 * b); }  /* číslo úlohy, „← zprava“ */
@@ -124,18 +129,18 @@
   /* Odhad šířky textu v mm (systémové písmo, průměrná šířka znaku ~0,56 em). */
   function textW(chars, f) { return chars * 0.56 * f; }
 
-  /* Šířka řádku úlohy při rámečku b (mm).
-     Zadání: mezera mezi rámečky = rámeček (místo na ruční znaménko). Řešení: mezera 0,55 rámečku. */
+  /* Šířka řádku úlohy při výšce číslice b (mm).
+     Zadání: mezera mezi číslicemi = b (místo na ruční znaménko uvnitř rámečku). Řešení: mezera 0,55 b. */
   function itemWidth(kind, len, b, solution, rtl) {
     var g = solution ? 0.55 * b : b;
-    var w = LABEL + len * b + (len - 1) * g;
+    var w = LABEL + 2 * padX(b) + 2 * BORDER + len * b + (len - 1) * g;
     if (!solution && kind === "ano") w += 4 + textW(5, fYn(b)) + 5 + 2;
     if (solution && rtl) w += textW(9, fSmall(b)) + 3;
     if (solution && kind === "ano") w += 3 + textW(4, fSmall(b) * 1.1);
     return w;
   }
 
-  /* Rozvržení: pro každý oddíl 1 nebo 2 sloupce, společná velikost rámečku co největší,
+  /* Rozvržení: pro každý oddíl 1 nebo 2 sloupce, společná velikost číslic co největší,
      aby se vše vešlo na šířku i výšku strany a strana byla co nejvíc vyplněná. */
   function layout(sections, len, solution, rtl) {
     var avail = PAGE_H - MT - MB - HEAD - FOOT - (solution ? SUB : NAME) - sections.length * INSTR;
@@ -149,20 +154,21 @@
           var colW = cols[k] === 2 ? (CONTENT_W - COL_GAP) / 2 : CONTENT_W;
           return itemWidth(s.kind, len, b, solution, rtl) <= colW;
         });
-        if (okW && rows * (b + MIN_GAP) <= avail) break;
+        if (okW && rows * (frameH(b) + MIN_GAP) <= avail) break;
       }
-      var fill = rows * b; /* čím víc plochy rámečky zaberou, tím líp */
+      var fill = rows * frameH(b); /* čím víc plochy rámečky zaberou, tím líp */
       if (!best || b > best.b + 0.05 || (Math.abs(b - best.b) <= 0.05 && fill > best.fill))
         best = { b: b, cols: cols, rows: rows, fill: fill };
     }
-    var gap = Math.min(Math.max(MIN_GAP, best.b * 1.1), (avail - best.rows * best.b) / best.rows);
+    var gap = Math.min(Math.max(MIN_GAP, frameH(best.b) * 0.7), (avail - best.rows * frameH(best.b)) / best.rows);
     return sections.map(function (s, k) {
       return { kind: s.kind, tasks: s.tasks, cols: best.cols[k], rows: Math.ceil(s.tasks.length / best.cols[k]), b: best.b, gap: gap };
     });
   }
 
   function boxes(str, b, gapR, signs) {
-    var h = '<span class="ab-digits" style="--b:' + b.toFixed(2) + 'mm;--g:' + (gapR * b).toFixed(2) + 'mm">';
+    var h = '<span class="ab-digits" style="--b:' + b.toFixed(2) + 'mm;--g:' + (gapR * b).toFixed(2)
+      + 'mm;--px:' + padX(b).toFixed(2) + 'mm;--py:' + padY(b).toFixed(2) + 'mm;--r:' + frameR(b).toFixed(2) + 'mm">';
     for (var i = 0; i < str.length; i++) {
       if (i) h += '<span class="ab-gap">' + (signs && signs[i] ? esc(signs[i]) : "") + "</span>";
       h += '<span class="ab-box">' + str.charAt(i) + "</span>";
