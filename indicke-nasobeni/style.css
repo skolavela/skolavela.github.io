@@ -1,0 +1,87 @@
+/* Indické násobení – styly navíc ke společnému assets/velappky.css */
+@page { size: A4 portrait; margin: 0; }
+
+.in-panel { gap: 16px; }
+.p-flinks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; }
+
+.in-more {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
+  padding: 0; border: 0; background: none; font: inherit; text-align: left;
+  cursor: pointer; color: var(--text);
+}
+.in-more__l { font-size: 13px; font-weight: 600; color: var(--text-2); flex: none; }
+.in-more__s { flex: 1; min-width: 0; text-align: right; font-size: 15px; color: var(--accent); }
+.in-more__chev { flex: none; font-size: 18px; color: var(--accent); transition: transform .2s; }
+.in-more[aria-expanded="true"] .in-more__chev { transform: rotate(90deg); }
+.in-opts__body { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.in-opts__body[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .in-more__chev { transition: none; } }
+
+.in-stage { flex-direction: column; align-items: center; }
+.in-pages { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 20px; }
+.in-sheet { position: relative; overflow: hidden; padding: 0; max-width: none; }
+
+.in-page {
+  position: absolute; top: 0; left: 0; width: 210mm; height: 297mm; box-sizing: border-box;
+  padding: 12mm 14mm 9mm; display: flex; flex-direction: column;
+  transform-origin: top left; background: #fff; color: #1D1D1F; font-family: var(--font);
+}
+.in-head { height: 10mm; flex: 0 0 auto; display: flex; align-items: flex-start; }
+.in-title { font-size: 6mm; font-weight: 700; line-height: 1; }
+.in-sub { margin: 0 0 3mm; flex: 0 0 auto; font-size: 3.6mm; color: #1D1D1F; line-height: 1.35; }
+.in-body { flex: 1 1 auto; min-height: 0; display: grid; align-content: start; align-items: start; }
+.in-body--2 { grid-template-columns: 1fr 1fr; gap: 3mm 8mm; }
+.in-body--3 { grid-template-columns: 1fr 1fr 1fr; gap: 3mm 5mm; }
+.in-item { display: flex; gap: 2mm; break-inside: avoid; min-width: 0; }
+.in-numi { flex: 0 0 6mm; font-size: 3.6mm; font-weight: 600; color: #6E6E73; padding-top: 0.5mm; }
+.in-item__body { min-width: 0; flex: 1; }
+.in-p { margin: 0 0 1.2mm; font-size: 3.2mm; font-weight: 600; }
+.in-eq { margin: 1.4mm 0 0; font-size: 3.6mm; font-weight: 700; font-variant-numeric: tabular-nums; }
+.in-sols { display: flex; flex-direction: column; gap: 2.5mm; }
+.in-grid { display: block; width: auto; max-width: 100%; height: auto; overflow: visible; color: #1D1D1F; }
+.in-foot {
+  height: 8mm; flex: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-end;
+  font-size: 3mm; color: #6E6E73;
+}
+.in-foot .a-sheet__brand svg { width: 7.5mm; height: 1.9mm; color: var(--accent); }
+
+/* Interaktivní režim */
+.in-play {
+  width: 100%; max-width: 560px; background: #fff; border-radius: var(--r-card);
+  box-shadow: var(--shadow-sheet); padding: 22px 22px 24px;
+}
+.in-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.in-which { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.in-prompt { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+.in-board { display: flex; flex-direction: column; align-items: center; padding: 8px 0 16px; }
+.in-board .in-grid { width: min(100%, 420px); }
+.in-eq-play { margin: 12px 0 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.in-padrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 4px 0 16px; }
+.in-pad {
+  min-height: 48px; border: 0; border-radius: 12px; background: var(--fill);
+  font: inherit; font-size: 22px; font-weight: 600; color: var(--text); cursor: pointer;
+}
+.in-pad--clear { font-size: 15px; }
+.in-pad:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.in-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.in-msg { margin: 14px 0 0; font-size: 17px; font-weight: 600; color: var(--text); }
+.in-found { margin: 10px 0 0; padding-left: 1.2em; font-size: 15px; color: var(--text-2); }
+
+@media (max-width: 600px) {
+  .in-play { padding: 16px; }
+  .in-eq-play { font-size: 18px; }
+}
+
+@media print {
+  html, body { background: #fff; }
+  .in-play { display: none !important; }
+  .in-stage { display: block; }
+  .in-pages { max-width: none; display: block; }
+  .in-pages[hidden] { display: block !important; }
+  .in-sheet {
+    width: 210mm !important; height: 297mm !important; aspect-ratio: auto; box-shadow: none; padding: 0 !important;
+    overflow: hidden; break-after: page; page-break-after: always; break-inside: avoid;
+  }
+  .in-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .in-page { position: relative; transform: none !important; }
+}

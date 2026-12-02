@@ -54,6 +54,11 @@ window.VELAPPKY = [
         url: "/algebrogramy/", icon: "algebrogramy", tone: "blue", grades: ["1", "2"],
         keywords: "algebrogram hejný šifra písmena číslice sčítání pracovní list pdf 1. stupeň 2. stupeň" }
       */
+      /* Zatím neveřejné (čeká na kontrolu), appka běží na /indicke-nasobeni/:
+      { type: "app", id: "indicke", name: "Indické násobení", short: "Mřížka podle Hejného",
+        url: "/indicke-nasobeni/", icon: "indicke", tone: "blue", grades: ["1"],
+        keywords: "indické násobení hejný mřížka násobilka pracovní list pdf 1. stupeň šotek" }
+      */
     ]
   },
   {

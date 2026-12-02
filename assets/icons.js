@@ -141,6 +141,14 @@
       '<circle cx="24" cy="20.2" r="2.9" fill="currentColor"/>'
     ),
 
+    indicke: svg(
+      '<rect x="5" y="7" width="38" height="34" rx="8" fill="currentColor"/>' +
+      '<path d="M16 16h20v16H16z" fill="none" stroke="#FFFFFF" stroke-width="2.4"/>' +
+      '<path d="M16 24h20M26 16v16M16 32l10-8 10-8" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<rect x="16" y="10" width="10" height="6" rx="1.5" fill="#FFFFFF"/>' +
+      '<rect x="26" y="10" width="10" height="6" rx="1.5" fill="#FFFFFF" opacity="0.55"/>'
+    ),
+
     /* ---- Náhradní ikony, když nová položka ještě nemá vlastní ---- */
     slozka: svg(
       '<path d="M5 13a5 5 0 0 1 5-5h9l4 5h15a5 5 0 0 1 5 5v17a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z" fill="currentColor"/>' +
