@@ -1,0 +1,92 @@
+/* Algebrogramy – styly navíc ke společnému assets/velappky.css */
+@page { size: A4 portrait; margin: 0; }
+
+.ag-panel { gap: 16px; }
+.p-flinks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; }
+
+.ag-stage { flex-direction: column; align-items: center; }
+.ag-pages { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 20px; }
+.ag-sheet { position: relative; overflow: hidden; padding: 0; max-width: none; }
+
+.ag-page {
+  position: absolute; top: 0; left: 0; width: 210mm; height: 297mm; box-sizing: border-box;
+  padding: 12mm 14mm 9mm; display: flex; flex-direction: column;
+  transform-origin: top left; background: #fff; color: #1D1D1F; font-family: var(--font);
+}
+.ag-head { height: 10mm; flex: 0 0 auto; display: flex; align-items: flex-start; }
+.ag-title { font-size: 6mm; font-weight: 700; line-height: 1; }
+.ag-sub { margin: 0 0 3mm; flex: 0 0 auto; font-size: 3.6mm; color: #1D1D1F; line-height: 1.35; }
+.ag-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 8mm; align-content: start; }
+.ag-item { display: flex; gap: 2.5mm; break-inside: avoid; }
+.ag-item--sol { grid-column: auto; }
+.ag-numi { flex: 0 0 7mm; font-size: 4mm; font-weight: 600; color: #6E6E73; padding-top: 0.5mm; }
+.ag-item__body { min-width: 0; flex: 1; }
+.ag-p { margin: 1mm 0 0; font-size: 3.3mm; font-weight: 600; }
+.ag-expr { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.22em; font-size: 5.2mm; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ag-col { display: inline-block; font-variant-numeric: tabular-nums; }
+.ag-row { display: flex; justify-content: flex-end; align-items: flex-end; gap: 1mm; font-size: 5mm; font-weight: 700; }
+.ag-row--last { border-bottom: 0.35mm solid #1D1D1F; padding-bottom: 0.6mm; margin-bottom: 0.6mm; }
+.ag-op { width: 4mm; text-align: left; font-size: 4.2mm; font-weight: 700; }
+.ag-plain { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.ag-opch { padding: 0 0.08em; }
+.ag-word { display: inline-flex; align-items: flex-end; }
+.ag-cell { display: inline-flex; flex-direction: column; align-items: center; min-width: 0.72em; line-height: 1; cursor: pointer; }
+.ag-d { font-size: 1em; font-weight: 700; }
+.ag-l { font-size: 0.36em; font-weight: 600; color: #6E6E73; line-height: 1; margin-top: 0.15em; }
+.ag-blanks { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 2mm; }
+.ag-blank { display: inline-flex; flex-direction: column; align-items: center; }
+.ag-blank__l { font-size: 3mm; font-weight: 600; color: #6E6E73; }
+.ag-blank__d { width: 7mm; height: 7mm; box-sizing: border-box; border: 0.3mm solid #1D1D1F; border-radius: 0.8mm; }
+.ag-smap { margin: 1mm 0 2mm; font-size: 3.2mm; }
+.ag-foot { height: 8mm; flex: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-end; font-size: 3mm; color: #6E6E73; }
+.ag-foot .a-sheet__brand svg { width: 7.5mm; height: 1.9mm; color: var(--accent); }
+
+/* Interaktivní režim */
+.ag-play { width: 100%; max-width: 560px; background: #fff; border-radius: var(--r-card); box-shadow: var(--shadow-sheet); padding: 22px 22px 24px; }
+.ag-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.ag-which { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.ag-prompt { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+.ag-board { display: flex; justify-content: center; padding: 12px 0 18px; }
+.ag-board .ag-expr { font-size: 32px; }
+.ag-board .ag-row { font-size: 32px; }
+.ag-board .ag-op { font-size: 28px; width: 28px; }
+.ag-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0 14px; }
+.ag-keylet {
+  min-width: 52px; min-height: 56px; padding: 6px 8px; border: 0; border-radius: 12px;
+  background: var(--fill); color: var(--text); font: inherit; cursor: pointer;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.ag-keylet__l { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.ag-keylet__d { font-size: 22px; font-weight: 700; min-height: 26px; line-height: 1; }
+.ag-keylet.is-sel { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); }
+.ag-keylet.is-sel .ag-keylet__l { color: var(--accent); }
+.ag-padrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+.ag-pad {
+  min-height: 48px; border: 0; border-radius: 12px; background: var(--fill);
+  font: inherit; font-size: 22px; font-weight: 600; color: var(--text); cursor: pointer;
+}
+.ag-pad:disabled { color: var(--text-3); cursor: not-allowed; }
+.ag-pad:focus-visible, .ag-keylet:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ag-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ag-msg { margin: 14px 0 0; font-size: 17px; font-weight: 600; color: var(--text); }
+.ag-found { margin: 10px 0 0; padding-left: 1.2em; font-size: 15px; color: var(--text-2); }
+
+@media (max-width: 600px) {
+  .ag-play { padding: 16px; }
+  .ag-board .ag-expr { font-size: 26px; }
+  .ag-board .ag-row { font-size: 26px; }
+}
+
+@media print {
+  html, body { background: #fff; }
+  .ag-play { display: none !important; }
+  .ag-stage { display: block; }
+  .ag-pages { max-width: none; display: block; }
+  .ag-pages[hidden] { display: block !important; }
+  .ag-sheet {
+    width: 210mm !important; height: 297mm !important; aspect-ratio: auto; box-shadow: none; padding: 0 !important;
+    overflow: hidden; break-after: page; page-break-after: always; break-inside: avoid;
+  }
+  .ag-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .ag-page { position: relative; transform: none !important; }
+}

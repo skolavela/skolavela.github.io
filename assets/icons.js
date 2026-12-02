@@ -115,6 +115,12 @@
       '<path d="M14.5 9.5h5M17 7v5M28.5 8.2h5M28.5 10.8h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'
     ),
 
+    algebrogramy: svg(
+      '<rect x="6" y="8" width="36" height="32" rx="6" fill="currentColor"/>' +
+      '<text x="18" y="30" text-anchor="middle" font-family="' + F + '" font-size="16" font-weight="800" fill="#FFFFFF">A</text>' +
+      '<text x="34" y="30" text-anchor="middle" font-family="' + F + '" font-size="16" font-weight="800" fill="#FFFFFF">3</text>'
+    ),
+
     zvukova: svg(
       '<path d="M7 11a5 5 0 0 1 5-5h16.5L34 12v25a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5z" fill="currentColor"/>' +
       '<path d="M20.5 16.5c-3.5 0-6.2 2.7-6.2 6 0 4.5 6.2 11.5 6.2 11.5s6.2-7 6.2-11.5c0-3.3-2.7-6-6.2-6z" fill="#FFFFFF"/>' +

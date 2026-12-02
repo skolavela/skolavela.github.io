@@ -49,6 +49,11 @@ window.VELAPPKY = [
       { type: "app", id: "abaku", name: "Abaku", short: "Pracovní listy v PDF",
         url: "/abaku/", icon: "abaku", tone: "blue", grades: ["1"],
         keywords: "abaku hejný řetězec čísel znaménka rovnost sčítání odčítání násobení dělení pracovní list tisk 1. stupeň" }
+      /* Zatím neveřejné (čeká na kontrolu), appka běží na /algebrogramy/:
+      { type: "app", id: "algebrogramy", name: "Algebrogramy", short: "Písmena místo číslic",
+        url: "/algebrogramy/", icon: "algebrogramy", tone: "blue", grades: ["1", "2"],
+        keywords: "algebrogram hejný šifra písmena číslice sčítání pracovní list pdf 1. stupeň 2. stupeň" }
+      */
     ]
   },
   {
