@@ -66,8 +66,8 @@
   $("showSol").addEventListener("click", function () { update({ sol: !S.sol }); });
   VelaPDF.bind($("pdf"), function () {
     gcEvent("algebrogramy-pdf", "Algebrogramy: stažení PDF");
-    var prev = S.mode;
-    if (prev === "p") { S.mode = "n"; writeHash(); render(); }
+    /* Stránky listu jsou v DOM i v režimu na obrazovce (jen skryté);
+       tisková CSS je v PDF rámu zase ukážou. Režim ani hash neměníme. */
     return { filename: "algebrogramy-list-" + S.seed + ".pdf", orientation: "portrait", margin: 0 };
   });
 
@@ -257,11 +257,8 @@
     var off = from, body = tasks.map(function (t, j) {
       var n = off + j + 1, pr = t.promptText ? '<p class="ag-p">' + esc(t.promptText) + "</p>" : "";
       if (!solution) {
-        var blanks = t.letters.map(function (L) {
-          return '<span class="ag-blank"><span class="ag-blank__l">' + L + '</span><span class="ag-blank__d"></span></span>';
-        }).join("");
         return '<article class="ag-item"><span class="ag-numi">' + n + '.</span><div class="ag-item__body">'
-          + taskHtml(t, { compact: true }) + pr + '<div class="ag-blanks">' + blanks + "</div></div></article>";
+          + taskHtml(t, { compact: true }) + pr + blanksHtml(t) + "</div></article>";
       }
       var sols = t.solutions.map(function (m) {
         return '<div class="ag-sol">' + taskHtml(t, { map: m, compact: true })
@@ -286,15 +283,33 @@
       + '<div class="ag-body">' + body + "</div>" + foot + "</div></div>";
   }
 
+  function blankRows(task) {
+    var n = task.solutions.length;
+    return n > 1 ? n : 1;
+  }
+
+  function blanksHtml(task) {
+    var rows = blankRows(task), i, html = "";
+    for (i = 0; i < rows; i++) {
+      var boxes = task.letters.map(function (L) {
+        var lab = i === 0 ? L : "";
+        return '<span class="ag-blank"><span class="ag-blank__l">' + lab + '</span><span class="ag-blank__d"></span></span>';
+      }).join("");
+      html += '<div class="ag-blanks' + (i ? " ag-blanks--extra" : "") + '">' + boxes + "</div>";
+    }
+    return html;
+  }
+
   function packPages(sheet, solution) {
-    /* 6–8 krátkých úloh na stranu, skládané součty berou víc místa */
+    /* 6–8 krátkých úloh na stranu, skládané součty a víc řádků na řešení berou víc místa */
     var pages = [], i = 0, n = sheet.tasks.length;
     while (i < n) {
       var weight = 0, j = i;
       while (j < n) {
         var t = sheet.tasks[j], w = t.form === "column" ? 1.35 : 1;
+        if (!solution && blankRows(t) > 1) w += (blankRows(t) - 1) * 0.5;
         if (solution) w *= Math.min(t.solutions.length, 3) * 0.7 + 0.3;
-        if (weight + w > (solution ? 16 : 14) && j > i) break;
+        if (weight + w > (solution ? 18 : 18) && j > i) break;
         weight += w; j++;
       }
       pages.push(pageHtml(sheet, solution, i, j));

@@ -678,9 +678,14 @@
     return "all";
   }
 
-  function promptText(p) {
-    if (p === "all-n") return null; /* doplní se počtem */
+  /* 2–4: „všechna N řešení“, od 5: „všech N řešení“. */
+  function promptText(p, n) {
     if (p === "all") return "Najdi všechna řešení.";
+    if (p === "all-n") {
+      n = +n;
+      if (n >= 5) return "Najdi všech " + n + " řešení.";
+      return "Najdi všechna " + n + " řešení.";
+    }
     return "";
   }
 
@@ -688,9 +693,7 @@
     var n = task.solutions.length;
     var pr = promptFor(n, task.tag && task.tag.indexOf("vse") >= 0, rnd);
     task.prompt = pr;
-    if (pr === "all") task.promptText = "Najdi všechna řešení.";
-    else if (pr === "all-n") task.promptText = "Najdi všechna " + n + " řešení.";
-    else task.promptText = "";
+    task.promptText = promptText(pr, n);
     return task;
   }
 

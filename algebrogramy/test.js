@@ -69,11 +69,27 @@ let nTasks = 0;
             if (t.leads[L]) assert.notStrictEqual(m[L], 0, "úvodní nula u " + L);
           });
         });
-        if (t.solutions.length === 1) assert.strictEqual(t.prompt, "one");
-        else assert.ok(t.prompt === "all" || t.prompt === "all-n");
+        if (t.solutions.length === 1) {
+          assert.strictEqual(t.prompt, "one");
+          assert.strictEqual(t.promptText, "");
+        } else {
+          assert.ok(t.prompt === "all" || t.prompt === "all-n");
+          assert.strictEqual(t.promptText, A.promptText(t.prompt, t.solutions.length));
+        }
       });
     });
   });
+});
+
+
+/* --- české tvary zadání podle počtu řešení --- */
+assert.strictEqual(A.promptText("one"), "");
+assert.strictEqual(A.promptText("all"), "Najdi všechna řešení.");
+[2, 3, 4].forEach(function (n) {
+  assert.strictEqual(A.promptText("all-n", n), "Najdi všechna " + n + " řešení.");
+});
+[5, 6, 7, 8].forEach(function (n) {
+  assert.strictEqual(A.promptText("all-n", n), "Najdi všech " + n + " řešení.");
 });
 
 /* lehčí list neobsahuje slovní ani skládané součty */
