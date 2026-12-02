@@ -200,6 +200,7 @@ img, svg { display: block; }
 }
 .v-footer__in a { color: var(--text-2); }
 .v-footer__in a:hover { color: var(--accent); }
+.p-flinks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; }
 
 /* ==========================================================================
    7. Aplikace - společná kostra
@@ -242,6 +243,11 @@ img, svg { display: block; }
 
 /* Typ B: interaktivní (kvíz, hra, test) - jeden sloupec */
 .a-single { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; width: 100%; display: flex; flex-direction: column; gap: 20px; }
+.p-info { max-width: 36rem; }
+.p-info p, .p-info li { margin: 0; font-size: 17px; line-height: 1.47; color: var(--text); }
+.p-info__lead { font-weight: 650; }
+.p-info h2 { margin: 8px 0 0; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.p-info ol, .p-info ul { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
 .a-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .a-card { background: var(--surface); border-radius: var(--r-card); padding: 24px; box-shadow: var(--shadow-card); }
 .a-progress { height: 6px; border-radius: 999px; background: var(--fill); overflow: hidden; }

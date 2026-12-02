@@ -91,7 +91,7 @@ Bílá s průhledností a rozmazáním (`backdrop-filter`), přilepená nahoře,
 - Prázdná složka: „Tady zatím nic není“ + odkaz na formulář připomínek.
 
 ### Patička
-Oblačný okraj, bílý pruh, vlevo „© Základní škola Vela s.r.o.“ (odkaz na skolavela.cz), vpravo „Napsat připomínku“ (https://tally.so/r/Qo1aeY). Na mobilu obojí vystředěné. Stejná v rozcestníku i ve všech appkách. Žádné jiné odkazy se nikde neopakují.
+Oblačný okraj, bílý pruh, vlevo „© Základní škola Vela s.r.o.“ (odkaz na skolavela.cz), vpravo odkazy „O Velappkách“ (`/o-velappkach/`) a „Napsat připomínku“ (https://tally.so/r/Qo1aeY). Některé appky přidávají ještě „O aplikaci“ a „Časté otázky“. Na mobilu je patička vystředěná. Stejný základ je v rozcestníku i ve všech appkách.
 
 ### Ovládací prvky v appkách
 | Prvek | Třída | Pravidlo |
