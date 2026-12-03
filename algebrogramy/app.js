@@ -283,35 +283,37 @@
       + '<div class="ag-body">' + body + "</div>" + foot + "</div></div>";
   }
 
-  function blankRows(task) {
-    var n = task.solutions.length;
-    return n > 1 ? n : 1;
+  /* Na zadání vždy jeden řádek rámečků a pod ním stejné volné místo na další řešení. */
+  function blanksHtml(task) {
+    var boxes = task.letters.map(function (L) {
+      return '<span class="ag-blank"><span class="ag-blank__l">' + L + '</span><span class="ag-blank__d"></span></span>';
+    }).join("");
+    return '<div class="ag-blanks">' + boxes + '</div><div class="ag-spare" aria-hidden="true"></div>';
   }
 
-  function blanksHtml(task) {
-    var rows = blankRows(task), i, html = "";
-    for (i = 0; i < rows; i++) {
-      var boxes = task.letters.map(function (L) {
-        var lab = i === 0 ? L : "";
-        return '<span class="ag-blank"><span class="ag-blank__l">' + lab + '</span><span class="ag-blank__d"></span></span>';
-      }).join("");
-      html += '<div class="ag-blanks' + (i ? " ag-blanks--extra" : "") + '">' + boxes + "</div>";
-    }
-    return html;
+  function assignWeight(t) {
+    /* Jednotné volné místo pod rámečky + vyšší skládané součty. */
+    var w = 1.15;
+    if (t.form === "column") w += 0.2 * t.addends.length;
+    if (t.promptText) w += 0.15;
+    return w;
   }
 
   function packPages(sheet, solution) {
-    /* 6–8 krátkých úloh na stranu, skládané součty a víc řádků na řešení berou víc místa */
+    /* 6–8 krátkých úloh na stranu, skládané součty na straně řešení berou víc místa */
     var pages = [], i = 0, n = sheet.tasks.length;
     while (i < n) {
       var weight = 0, j = i;
       while (j < n) {
-        var t = sheet.tasks[j], w = t.form === "column" ? 1.35 : 1;
-        if (!solution && blankRows(t) > 1) w += (blankRows(t) - 1) * 0.5;
-        if (solution) w *= Math.min(t.solutions.length, 3) * 0.7 + 0.3;
-        if (weight + w > (solution ? 18 : 18) && j > i) break;
+        var t = sheet.tasks[j], w;
+        if (solution) w = (t.form === "column" ? 1.35 : 1) * (Math.min(t.solutions.length, 3) * 0.7 + 0.3);
+        else w = assignWeight(t);
+        if (weight + w > (solution ? 18 : 16) && j > i) break;
         weight += w; j++;
       }
+      /* Na zadání nenechávat 1–2 úlohy na další straně, když se dají rozdělit rovnoměrněji. */
+      var left = n - j;
+      if (!solution && left > 0 && left <= 2 && (j - i) >= 6) j = i + Math.ceil((n - i) / 2);
       pages.push(pageHtml(sheet, solution, i, j));
       i = j;
     }

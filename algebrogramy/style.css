@@ -36,10 +36,10 @@
 .ag-expr:has(.is-set), .ag-col:has(.is-set) { padding-bottom: 0.7em; }
 .ag-row:has(.is-set) { padding-bottom: 0.7em; }
 .ag-blanks { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 2mm; }
-.ag-blanks--extra { margin-top: 1.4mm; }
 .ag-blank { display: inline-flex; flex-direction: column; align-items: center; }
 .ag-blank__l { font-size: 3mm; font-weight: 600; color: #6E6E73; min-height: 3.2mm; line-height: 1; }
 .ag-blank__d { width: 7mm; height: 7mm; box-sizing: border-box; border: 0.3mm solid #1D1D1F; border-radius: 0.8mm; }
+.ag-spare { height: 8mm; }
 .ag-smap { margin: 1mm 0 2mm; font-size: 3.2mm; }
 .ag-foot { height: 8mm; flex: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-end; font-size: 3mm; color: #6E6E73; }
 .ag-foot .a-sheet__brand svg { width: 7.5mm; height: 1.9mm; color: var(--accent); }
