@@ -17,6 +17,7 @@
 .ag-title { font-size: 6mm; font-weight: 700; line-height: 1; }
 .ag-sub { margin: 0 0 3mm; flex: 0 0 auto; font-size: 3.6mm; color: #1D1D1F; line-height: 1.35; }
 .ag-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 8mm; align-content: start; }
+.ag-body--zadani { align-content: space-between; gap: 4mm 8mm; }
 .ag-item { display: flex; gap: 2.5mm; break-inside: avoid; }
 .ag-item--sol { grid-column: auto; }
 .ag-numi { flex: 0 0 7mm; font-size: 4mm; font-weight: 600; color: #6E6E73; padding-top: 0.5mm; }

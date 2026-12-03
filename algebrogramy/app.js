@@ -9,18 +9,24 @@
   function newSeed() { return String(100000 + Math.floor(Math.random() * 900000)); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
-  var DEF = { diff: "s", count: 8, sol: true, mode: "p" };
+  var DEF = { diff: "s", count: 8, sol: true, mode: "p", ops: "v" };
+  function defaultOps(diff) { return diff === "l" ? "a" : "v"; }
   function readHash() {
     var q = {}, h = location.hash.replace(/^#/, "");
     h.split("&").forEach(function (kv) { var p = kv.split("="); if (p[0]) q[p[0]] = decodeURIComponent(p[1] || ""); });
     var o = { diff: q.o === "l" || q.o === "t" ? q.o : DEF.diff, count: q.n ? +q.n : DEF.count, sol: q.r !== "0", mode: q.m === "n" ? "n" : "p" };
     o.seed = /^\d{1,9}$/.test(q.l || "") ? q.l : newSeed();
+    /* p v adrese: a = jen sčítání, v = všechny operace.
+       Starý odkaz bez p, ale s číslem listu, drží všechny operace (stejný list jako dřív).
+       Nový list bez p bere výchozí podle obtížnosti (lehčí = sčítání). */
+    if (q.p === "a" || q.p === "v") o.ops = q.p;
+    else o.ops = q.l ? "v" : defaultOps(o.diff);
     var cfg = A.normalize(o);
-    cfg.sol = o.sol; cfg.mode = o.mode;
+    cfg.sol = o.sol; cfg.mode = o.mode; cfg.ops = o.ops === "a" ? "a" : "v";
     return cfg;
   }
   function writeHash() {
-    var h = "#o=" + S.diff + "&n=" + S.count + "&r=" + (S.sol ? 1 : 0) + "&m=" + S.mode + "&l=" + S.seed;
+    var h = "#o=" + S.diff + "&n=" + S.count + "&p=" + S.ops + "&r=" + (S.sol ? 1 : 0) + "&m=" + S.mode + "&l=" + S.seed;
     if (location.hash !== h) history.replaceState(null, "", h);
   }
   var S = readHash();
@@ -32,6 +38,7 @@
   }
   function paint() {
     paintSeg("diff", S.diff);
+    paintSeg("ops", S.ops);
     paintSeg("count", S.count);
     paintSeg("mode", S.mode);
     $("seed").value = S.seed;
@@ -40,9 +47,9 @@
 
   function update(patch) {
     Object.keys(patch || {}).forEach(function (k) { S[k] = patch[k]; });
-    var sol = S.sol, mode = S.mode;
-    S = A.normalize(S); S.sol = sol; S.mode = mode === "n" ? "n" : "p";
-    if (patch && (patch.diff || patch.count || patch.seed)) resetPlay();
+    var sol = S.sol, mode = S.mode, ops = S.ops;
+    S = A.normalize(S); S.sol = sol; S.mode = mode === "n" ? "n" : "p"; S.ops = ops === "a" ? "a" : "v";
+    if (patch && (patch.diff || patch.count || patch.seed || patch.ops)) resetPlay();
     writeHash();
     paint();
     render();
@@ -53,7 +60,13 @@
       b.addEventListener("click", function () { var v = num ? +b.dataset.v : b.dataset.v; var p = {}; p[key] = v; update(p); });
     });
   }
-  bindSeg("diff", "diff");
+  [].forEach.call($("diff").querySelectorAll("button"), function (b) {
+    b.addEventListener("click", function () {
+      var v = b.dataset.v;
+      update({ diff: v, ops: defaultOps(v) });
+    });
+  });
+  bindSeg("ops", "ops");
   bindSeg("count", "count", 1);
   bindSeg("mode", "mode");
   $("seed").addEventListener("input", function () {
@@ -280,7 +293,7 @@
     return '<div class="a-sheet a-sheet--portrait ag-sheet"><div class="ag-page">'
       + '<div class="ag-head"><span class="ag-title">' + title + "</span></div>"
       + '<p class="ag-sub">' + esc(sub) + "</p>"
-      + '<div class="ag-body">' + body + "</div>" + foot + "</div></div>";
+      + '<div class="ag-body' + (solution ? "" : " ag-body--zadani") + '">' + body + "</div>" + foot + "</div></div>";
   }
 
   /* Na zadání vždy jeden řádek rámečků a pod ním stejné volné místo na další řešení. */

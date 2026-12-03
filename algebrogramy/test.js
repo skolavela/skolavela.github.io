@@ -98,4 +98,40 @@ leh.tasks.forEach(function (t) {
   assert.ok(t.tag === "lehky" || t.tag === "lehky-vse", "lehčí list má " + t.tag);
 });
 
-console.log("OK, " + nTasks + " úloh ověřeno hrubou silou, semínka jsou stabilní.");
+/* --- operace: starý odkaz (bez p / ops=v) dá stejný list; sčítání jen + --- */
+["l", "s", "t"].forEach(function (diff) {
+  ["1", "42", "192975"].forEach(function (seed) {
+    const legacy = A.generate({ diff: diff, count: 8, seed: seed });
+    const allops = A.generate({ diff: diff, count: 8, seed: seed, ops: "v" });
+    assert.strictEqual(sigSheet(legacy), sigSheet(allops), "ops=v změnil starý list " + diff + " " + seed);
+  });
+});
+const mix192975 = A.generate({ diff: "s", count: 8, seed: "192975" });
+assert.ok(mix192975.tasks.some(function (t) { return !A.isAdditionOnly(t); }), "list 192975 má mít i jinou operaci než +");
+
+let nAdd = 0;
+["l", "s", "t"].forEach(function (diff) {
+  A.COUNTS.forEach(function (count) {
+    ["1", "7", "42", "99", "192975"].forEach(function (seed) {
+      const a = A.generate({ diff: diff, count: count, seed: seed, ops: "a" });
+      const b = A.generate({ diff: diff, count: count, seed: seed, ops: "a" });
+      assert.ok(a.ok, "sčítání nejde sestavit " + diff + " n=" + count + " l=" + seed + " " + a.message);
+      assert.strictEqual(sigSheet(a), sigSheet(b), "nestabilní sčítání " + diff + " " + seed);
+      a.tasks.forEach(function (t, i) {
+        nAdd++;
+        assert.ok(A.isAdditionOnly(t), "ve sčítání je jiná operace: " + (t.formula || t.addends.join("+")));
+        let again;
+        if (t.form === "expr") again = A.solveFormula(t.formula, 40).solutions;
+        else again = A.solveAddition(t.addends, t.result, 40);
+        assert.ok(A.sameSolSet(t.solutions, again), "sčítání: počet řešení nesedí úloha " + (i + 1));
+      });
+    });
+  });
+});
+assert.notStrictEqual(
+  sigSheet(mix192975),
+  sigSheet(A.generate({ diff: "s", count: 8, seed: "192975", ops: "a" })),
+  "sčítání dalo stejný list jako všechny operace"
+);
+
+console.log("OK, " + nTasks + " úloh ověřeno hrubou silou, semínka jsou stabilní, sčítání " + nAdd + " úloh.");

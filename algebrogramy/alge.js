@@ -711,14 +711,28 @@
     return f;
   }
 
+  /* p=a sčítání, p=v všechny operace. Bez parametru = v, ať staré odkazy dají stejný list. */
   function normalize(o) {
     o = o || {};
     var cfg = {
       diff: DIFFS.indexOf(o.diff) >= 0 ? o.diff : "s",
       count: COUNTS.indexOf(+o.count) >= 0 ? +o.count : 8,
-      seed: /^\d{1,9}$/.test(String(o.seed)) ? String(o.seed) : "1"
+      seed: /^\d{1,9}$/.test(String(o.seed)) ? String(o.seed) : "1",
+      ops: o.ops === "a" ? "a" : "v"
     };
     return cfg;
+  }
+
+  function isAdditionOnly(t) {
+    if (!t) return false;
+    if (t.form === "column") return true;
+    var toks = tokenize(t.formula || ""), i, ch, hasPlus = false;
+    for (i = 0; i < toks.length; i++) {
+      ch = toks[i];
+      if (ch === "+") { hasPlus = true; continue; }
+      if (ch === "\u2212" || ch === "\u00b7" || ch === ":" || ch === "*" || ch === "-") return false;
+    }
+    return hasPlus;
   }
 
   function pickFrom(arr, rnd, used, pred, fallbackMax) {
@@ -753,7 +767,7 @@
   function generate(input) {
     var cfg = normalize(input);
     var catalogs = buildTemplates();
-    var rnd = mulberry32(hashSeed(cfg.seed + "|" + cfg.diff + "|" + cfg.count));
+    var rnd = mulberry32(hashSeed(cfg.seed + "|" + cfg.diff + "|" + cfg.count + (cfg.ops === "a" ? "|a" : "")));
     var n = cfg.count;
     var nMulti = n <= 4 ? 1 : Math.round(n * (cfg.diff === "l" ? 0.35 : 0.45));
     if (nMulti < 1) nMulti = 1;
@@ -762,13 +776,15 @@
     var used = {}, tasks = [], i, t, w, list, item;
 
     var uniquePool = catalogs.unique.filter(function (p) {
-      if (cfg.diff === "l") return p.tag === "lehky" || p.tag === "lehky-vse";
-      if (cfg.diff === "s") return p.tag !== "tezky";
+      if (cfg.diff === "l" && !(p.tag === "lehky" || p.tag === "lehky-vse")) return false;
+      if (cfg.diff === "s" && p.tag === "tezky") return false;
+      if (cfg.ops === "a" && !isAdditionOnly(p)) return false;
       return true;
     });
     var multiPool = catalogs.multi.filter(function (p) {
-      if (cfg.diff === "l") return p.tag === "lehky" || p.tag === "lehky-vse";
-      if (cfg.diff === "s") return p.tag !== "tezky";
+      if (cfg.diff === "l" && !(p.tag === "lehky" || p.tag === "lehky-vse")) return false;
+      if (cfg.diff === "s" && p.tag === "tezky") return false;
+      if (cfg.ops === "a" && !isAdditionOnly(p)) return false;
       return true;
     });
 
@@ -891,7 +907,7 @@
     holds: holds, sameSolSet: sameSolSet, solKey: solKey, formatMap: formatMap,
     formulaWithMap: formulaWithMap, applyMapToNumeral: applyMapToNumeral,
     suffixes: suffixes, composedBySum: composedBySum, buildTemplates: buildTemplates,
-    normalize: normalize, generate: generate, promptText: promptText
+    normalize: normalize, generate: generate, promptText: promptText, isAdditionOnly: isAdditionOnly
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Alge = api;
