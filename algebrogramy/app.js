@@ -268,10 +268,12 @@
   function pageHtml(sheet, solution, from, to) {
     var tasks = sheet.tasks.slice(from, to);
     var off = from, body = tasks.map(function (t, j) {
-      var n = off + j + 1, pr = t.promptText ? '<p class="ag-p">' + esc(t.promptText) + "</p>" : "";
+      var n = off + j + 1;
       if (!solution) {
         return '<article class="ag-item"><span class="ag-numi">' + n + '.</span><div class="ag-item__body">'
-          + taskHtml(t, { compact: true }) + pr + blanksHtml(t) + "</div></article>";
+          + taskHtml(t, { compact: true })
+          + '<p class="ag-p">Najdi všechna řešení.</p>'
+          + blanksHtml(t) + "</div></article>";
       }
       var sols = t.solutions.map(function (m) {
         return '<div class="ag-sol">' + taskHtml(t, { map: m, compact: true })
@@ -308,7 +310,7 @@
     /* Jednotné volné místo pod rámečky + vyšší skládané součty. */
     var w = 1.15;
     if (t.form === "column") w += 0.2 * t.addends.length;
-    if (t.promptText) w += 0.15;
+    w += 0.15; /* na zadání má každá úloha stejnou větu */
     return w;
   }
 
